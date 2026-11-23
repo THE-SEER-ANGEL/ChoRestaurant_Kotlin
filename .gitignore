@@ -1,0 +1,46 @@
+# ==============================================================================
+# Chill Restaurant Mobile Ordering System - Root .gitignore
+# ==============================================================================
+
+# Gradle & Build Outputs
+.gradle/
+**/build/
+!**/src/**/build/
+gradle-app.setting
+!gradle-wrapper.jar
+!gradle-wrapper.properties
+
+# Android Studio / IntelliJ IDEA
+.idea/
+*.iml
+*.ipr
+*.iws
+local.properties
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+captures/
+output.json
+
+# Kotlin
+.kotlin/
+
+# Environment Variables & Secrets (NEVER commit real secrets)
+.env
+*.env
+!*.env.example
+secrets.properties
+
+# OS & Editor Files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# Logs
+*.log
+logs/
