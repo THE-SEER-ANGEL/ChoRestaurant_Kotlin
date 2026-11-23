@@ -1,6 +1,6 @@
-# Chill Restaurant — System Architecture
+# Cho Restaurant — System Architecture
 
-This document explains how the **Chill Restaurant Mobile Ordering System** is structured, how data flows between the Android app and the Ktor backend, and how we keep the code clean and understandable.
+This document explains how the **Cho Restaurant Mobile Ordering System** is structured, how data flows between the Android app and the Ktor backend, and how we keep the code clean and understandable.
 
 ---
 

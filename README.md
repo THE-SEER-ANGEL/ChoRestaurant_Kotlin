@@ -1,4 +1,4 @@
-# Chill Restaurant Mobile Ordering System
+# Cho Restaurant Mobile Ordering System
 
 A full-stack mobile ordering and delivery system built from scratch using **Kotlin** for both the Android mobile application (**Jetpack Compose + Material 3**) and the REST API backend (**Ktor + PostgreSQL**).
 
@@ -44,7 +44,7 @@ ChoRestaurant_Kotlin/
 - [System Requirements](docs/requirements.md) — Functional and non-functional requirements by role.
 - [System Architecture](docs/architecture.md) — Component boundaries, security principles, and data flow.
 - [Setup Instructions](docs/setup.md) — How to install PostgreSQL, Android Studio, and run the project on Windows.
-- `docs/database-design.md` — *(Created in Phase 2)* Complete 19-table PostgreSQL schema and relationship guide.
+- [Database Design](docs/database-design.md) — Complete 19-table PostgreSQL schema, relationships, constraints, and snapshots.
 - `docs/api-docs.md` — *(Updated incrementally)* REST API endpoints, request payloads, and response formats.
 
 ---
@@ -52,7 +52,7 @@ ChoRestaurant_Kotlin/
 ## Development Status
 
 - [x] **Phase 1**: Project planning, folder structure, initial documentation, backend & Android scaffolding
-- [ ] **Phase 2**: Database design (19 entities, relationships, constraints, migrations)
+- [x] **Phase 2**: Database design (19 entities, relationships, constraints, migrations)
 - [ ] **Phase 3**: Android design foundation (Chill Restaurant branding, colors, typography, reusable components)
 - [ ] **Phase 4**: Authentication (Registration, Login, Logout, JWT persistence, Role handling)
 - [ ] **Phase 5**: Menu (Categories, Food listings, Search, Food details, Images)

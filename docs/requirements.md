@@ -1,6 +1,6 @@
-# Chill Restaurant — System Requirements
+# Cho Restaurant — System Requirements
 
-This document captures the functional and security requirements for the **Chill Restaurant Mobile Ordering System**, built independently with Kotlin, Jetpack Compose, Ktor, and PostgreSQL.
+This document captures the functional and security requirements for the **Cho Restaurant Mobile Ordering System**, built independently with Kotlin, Jetpack Compose, Ktor, and PostgreSQL.
 
 ---
 

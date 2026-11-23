@@ -1,4 +1,4 @@
-# Chill Restaurant — Development Environment Setup Guide (Windows)
+# Cho Restaurant — Development Environment Setup Guide (Windows)
 
 Because PostgreSQL and Android Studio are not yet installed on your machine, this guide walks you through setting up your Windows development environment step by step.
 
