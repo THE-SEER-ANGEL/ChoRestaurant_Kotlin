@@ -1,0 +1,172 @@
+package com.chillrestaurant.app.ui.navigation
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.chillrestaurant.app.ui.components.ChillEmptyStateView
+import com.chillrestaurant.app.ui.components.OrderStatusBadge
+import com.chillrestaurant.app.ui.screens.home.HomeScreen
+
+/**
+ * Main Navigation Compose host with Material 3 bottom navigation bar.
+ *
+ * Connects our Phase 3 HomeScreen and sets up clean destination placeholders
+ * for Menu (Phase 5), Cart (Phase 6), Orders (Phase 9), and Profile/Auth (Phase 4).
+ */
+@Composable
+fun ChillNavGraph(modifier: Modifier = Modifier) {
+    val navController = rememberNavController()
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = navBackStackEntry?.destination?.route ?: ChillBottomTab.HOME.route
+
+    // Local preview counter so tapping "+ Add" on HomeScreen increments the Cart badge immediately
+    var previewCartCount by remember { mutableIntStateOf(0) }
+
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        bottomBar = {
+            NavigationBar(
+                containerColor = MaterialTheme.colorScheme.surface,
+                tonalElevation = 8.dp
+            ) {
+                ChillBottomTab.entries.forEach { tab ->
+                    val selected = currentRoute == tab.route
+                    NavigationBarItem(
+                        selected = selected,
+                        onClick = {
+                            navController.navigate(tab.route) {
+                                popUpTo(navController.graph.findStartDestination().id) {
+                                    saveState = true
+                                }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                        icon = {
+                            if (tab == ChillBottomTab.CART && previewCartCount > 0) {
+                                BadgedBox(
+                                    badge = {
+                                        Badge(
+                                            containerColor = MaterialTheme.colorScheme.primary,
+                                            contentColor = MaterialTheme.colorScheme.onPrimary
+                                        ) {
+                                            Text(text = previewCartCount.toString())
+                                        }
+                                    }
+                                ) {
+                                    Icon(imageVector = tab.icon, contentDescription = tab.label)
+                                }
+                            } else {
+                                Icon(imageVector = tab.icon, contentDescription = tab.label)
+                            }
+                        },
+                        label = {
+                            Text(
+                                text = tab.label,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                            )
+                        },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    )
+                }
+            }
+        }
+    ) { innerPadding ->
+        NavHost(
+            navController = navController,
+            startDestination = ChillBottomTab.HOME.route,
+            modifier = Modifier.padding(innerPadding)
+        ) {
+            composable(ChillBottomTab.HOME.route) {
+                HomeScreen(
+                    onNavigateToMenu = {
+                        navController.navigate(ChillBottomTab.MENU.route)
+                    },
+                    onAddItemToCart = {
+                        previewCartCount += 1
+                    }
+                )
+            }
+
+            composable(ChillBottomTab.MENU.route) {
+                ChillEmptyStateView(
+                    title = "Full Menu & Filters (Phase 5)",
+                    subtitle = "Full category browsing, dietary filters, and food detail sheets will be connected to the Ktor API in Phase 5.",
+                    actionText = "Back to Home",
+                    onActionClick = { navController.navigate(ChillBottomTab.HOME.route) },
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+
+            composable(ChillBottomTab.CART.route) {
+                ChillEmptyStateView(
+                    title = if (previewCartCount == 0) "Your Cart is Empty" else "$previewCartCount Item(s) in Preview Cart",
+                    subtitle = "Cart quantity controls, promo code validation, and checkout calculations arrive in Phases 6 & 7.",
+                    actionText = "Browse Meals",
+                    onActionClick = { navController.navigate(ChillBottomTab.HOME.route) },
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+
+            composable(ChillBottomTab.ORDERS.route) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(24.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    OrderStatusBadge(status = "PREPARING")
+                    Spacer(modifier = Modifier.height(12.dp))
+                    ChillEmptyStateView(
+                        title = "Orders & Live Tracking (Phases 9 & 10)",
+                        subtitle = "Order history, status timelines, and live rider delivery tracking will appear here.",
+                        icon = ChillBottomTab.ORDERS.icon
+                    )
+                }
+            }
+
+            composable(ChillBottomTab.PROFILE.route) {
+                ChillEmptyStateView(
+                    title = "Account & Role Portal (Phase 4)",
+                    subtitle = "Next up in Phase 4: Customer, Staff, Rider, and Admin login, registration, and JWT session persistence.",
+                    icon = ChillBottomTab.PROFILE.icon,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+        }
+    }
+}

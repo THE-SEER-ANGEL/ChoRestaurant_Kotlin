@@ -53,7 +53,7 @@ ChoRestaurant_Kotlin/
 
 - [x] **Phase 1**: Project planning, folder structure, initial documentation, backend & Android scaffolding
 - [x] **Phase 2**: Database design (19 entities, relationships, constraints, migrations)
-- [ ] **Phase 3**: Android design foundation (Chill Restaurant branding, colors, typography, reusable components)
+- [x] **Phase 3**: Android design foundation (Chill Restaurant branding, colors, typography, reusable components)
 - [ ] **Phase 4**: Authentication (Registration, Login, Logout, JWT persistence, Role handling)
 - [ ] **Phase 5**: Menu (Categories, Food listings, Search, Food details, Images)
 - [ ] **Phase 6**: Cart (Add/remove items, Quantity changes, Cart calculations)
