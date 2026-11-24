@@ -267,6 +267,8 @@ fun ChillNavGraph(modifier: Modifier = Modifier) {
                             }
                         )
                     },
+                    onInitializePaystackClick = checkoutViewModel::initializePaystackPayment,
+                    onVerifyPaystackClick = checkoutViewModel::verifyPaystackPayment,
                     onViewOrdersClick = {
                         checkoutViewModel.clearConfirmation()
                         navController.navigate(ChillBottomTab.ORDERS.route) {

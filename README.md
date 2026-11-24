@@ -58,7 +58,7 @@ ChoRestaurant_Kotlin/
 - [x] **Phase 5**: Menu (Categories, Food listings, Search, Food details, Images)
 - [x] **Phase 6**: Cart (Add/remove items, Quantity changes, Cart calculations)
 - [x] **Phase 7**: Checkout (Addresses, Delivery fees, Promotions, Order creation)
-- [ ] **Phase 8**: Payments (Paystack integration, Backend verification, Payment records)
+- [x] **Phase 8**: Payments (Paystack integration, Backend verification, Payment records)
 - [ ] **Phase 9**: Orders (Order history, Order details, Status updates)
 - [ ] **Phase 10**: Delivery (Rider assignments, Delivery status, Location tracking)
 - [ ] **Phase 11**: Notifications

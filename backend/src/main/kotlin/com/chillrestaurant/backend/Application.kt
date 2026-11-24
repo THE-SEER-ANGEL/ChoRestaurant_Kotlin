@@ -13,11 +13,13 @@ import com.chillrestaurant.backend.routes.authRoutes
 import com.chillrestaurant.backend.routes.cartRoutes
 import com.chillrestaurant.backend.routes.checkoutRoutes
 import com.chillrestaurant.backend.routes.menuRoutes
+import com.chillrestaurant.backend.routes.paymentRoutes
 import com.chillrestaurant.backend.services.AddressService
 import com.chillrestaurant.backend.services.AuthService
 import com.chillrestaurant.backend.services.CartService
 import com.chillrestaurant.backend.services.CheckoutService
 import com.chillrestaurant.backend.services.MenuService
+import com.chillrestaurant.backend.services.PaymentService
 import io.ktor.http.*
 import io.ktor.serialization.kotlinx.json.*
 import io.ktor.server.application.*
@@ -62,6 +64,7 @@ fun Application.module(config: AppConfig = AppConfig.load()) {
     val cartService = CartService()
     val addressService = AddressService()
     val checkoutService = CheckoutService()
+    val paymentService = PaymentService(config)
 
     // 3. Configure JWT Authentication Plugin
     configureSecurity(jwtManager)
@@ -187,5 +190,8 @@ fun Application.module(config: AppConfig = AppConfig.load()) {
 
         // Phase 7: Delivery Addresses & Checkout Order Creation
         checkoutRoutes(addressService, checkoutService)
+
+        // Phase 8: Paystack Payment Initialization, Backend Verification, and Payment Records
+        paymentRoutes(paymentService)
     }
 }

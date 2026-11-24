@@ -275,3 +275,55 @@ Atomically places an order inside a single database transaction:
   }
   ```
 - **Success Response (`201 Created`)**: Returns the complete `OrderDto` with `orderNumber`, snapshots, `items`, `statusHistory`, and `paymentReference`.
+
+---
+
+## 6. Payments & Paystack Verification (`/api/v1/payments`)
+
+All payment endpoints require `Authorization: Bearer <jwt_token>`.
+**Security Policy**: `PAYSTACK_SECRET_KEY` is stored exclusively on the backend. An order is never marked `PAID` until the backend verifies the transaction reference.
+
+### 6.1 `POST /api/v1/payments/initialize`
+Initializes a Paystack payment transaction for an unpaid order, converting the server-verified order total from NGN to Kobo (`1 NGN = 100 Kobo`).
+
+- **Request Body**:
+  ```json
+  {
+    "orderId": 1001
+  }
+  ```
+- **Success Response (`200 OK`)**:
+  ```json
+  {
+    "paymentId": 1,
+    "orderId": 1001,
+    "orderNumber": "CHL-20261124-A1B2C3",
+    "transactionReference": "PAY-CHL-20261124-A1B2C3",
+    "amountNgn": 17500.0,
+    "amountKobo": 1750000,
+    "currency": "NGN",
+    "authorizationUrl": "https://checkout.paystack.com/...",
+    "accessCode": "ACCESS_...",
+    "isSimulatedTestMode": false
+  }
+  ```
+
+### 6.2 `POST /api/v1/payments/verify`
+Triggers backend-to-Paystack secret-key verification (`GET https://api.paystack.co/transaction/verify/:reference`). Upon verification, atomically updates `payments.status = SUCCESS`, `orders.payment_status = PAID`, transitions `orders.status` from `PENDING` to `CONFIRMED`, records an entry in `order_status_history`, and sends a `PAYMENT_CONFIRMATION` notification.
+
+- **Request Body**:
+  ```json
+  {
+    "transactionReference": "PAY-CHL-20261124-A1B2C3"
+  }
+  ```
+- **Success Response (`200 OK`)**: Returns verified `PaymentDto`.
+
+### 6.3 `POST /api/v1/payments/cod/{orderId}/collect`
+Confirms Cash or POS on Delivery collection for an order.
+
+- **Authentication**: Required (`Bearer JWT` with role `STAFF`, `RIDER`, or `ADMIN`)
+- **Success Response (`200 OK`)**: Returns verified `PaymentDto`.
+
+### 6.4 `GET /api/v1/payments/order/{orderId}` & `GET /api/v1/payments/my`
+Lists payment audit records for a specific order or for the authenticated customer.

@@ -10,6 +10,7 @@ import com.chillrestaurant.backend.plugins.JwtManager
 import com.chillrestaurant.backend.services.AddressService
 import com.chillrestaurant.backend.services.AuthService
 import com.chillrestaurant.backend.services.CartService
+import com.chillrestaurant.backend.services.PaymentService
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
 import io.ktor.http.*
@@ -158,5 +159,39 @@ class ApplicationTest {
         )
         assertContains(snapshot, "[Home] 14 Adeola Odeku Street, Victoria Island")
         assertContains(snapshot, "Landmark: Beside Mega Plaza")
+    }
+
+    @Test
+    fun `Paystack kobo conversion and secret key validation work accurately`() {
+        assertEquals(1750000L, PaymentService.convertNgnToKobo(17500.0))
+        assertEquals(850050L, PaymentService.convertNgnToKobo(8500.50))
+
+        assertFalse(PaymentService.hasConfiguredPaystackSecretKey(""))
+        assertFalse(PaymentService.hasConfiguredPaystackSecretKey("sk_test_replace_with_your_paystack_secret_key"))
+        assertTrue(PaymentService.hasConfiguredPaystackSecretKey("sk_test_9a8b7c6d5e4f3a2b1c0d"))
+    }
+
+    @Test
+    fun `COD payment collection endpoint rejects customer role with 403 Forbidden`() = testApplication {
+        val testConfig = AppConfig.load().copy(dbAutoConnect = false)
+        val jwtManager = JwtManager(testConfig)
+        val customerToken = jwtManager.generateToken(
+            UserDto(
+                id = 10L,
+                email = "customer@chillrestaurant.com",
+                fullName = "Ada Customer",
+                role = UserRole.CUSTOMER,
+                isActive = true
+            )
+        )
+
+        application {
+            module(testConfig)
+        }
+
+        val response = client.post("/api/v1/payments/cod/1/collect") {
+            header(HttpHeaders.Authorization, "Bearer $customerToken")
+        }
+        assertEquals(HttpStatusCode.Forbidden, response.status)
     }
 }

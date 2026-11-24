@@ -24,8 +24,10 @@ import androidx.compose.material.icons.filled.AddLocationAlt
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.ReceiptLong
+import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -44,20 +46,22 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.chillrestaurant.app.data.model.AddressDto
 import com.chillrestaurant.app.data.model.CartDto
+import com.chillrestaurant.app.data.model.InitializePaymentResponse
 import com.chillrestaurant.app.data.model.OrderDto
+import com.chillrestaurant.app.data.model.OrderPaymentStatus
 import com.chillrestaurant.app.data.model.PaymentMethod
 import com.chillrestaurant.app.ui.components.ChillPrimaryButton
 import com.chillrestaurant.app.ui.components.ChillSecondaryButton
 import com.chillrestaurant.app.ui.components.ChillTextField
 import com.chillrestaurant.app.ui.components.OrderStatusBadge
 import com.chillrestaurant.app.ui.theme.ChillSpacing
+import com.chillrestaurant.app.ui.theme.StatusPendingBg
+import com.chillrestaurant.app.ui.theme.StatusPendingText
+import com.chillrestaurant.app.ui.theme.StatusReadyBg
+import com.chillrestaurant.app.ui.theme.StatusReadyText
 
 /**
- * Phase 7 Checkout Screen:
- * 1. Saved Delivery Address Selector (with zone delivery fee badge & expandable "+ Add Address" form)
- * 2. Payment Method Selector (`PAYSTACK` or `CASH_ON_DELIVERY`)
- * 3. Customer Delivery / Kitchen Notes
- * 4. Final Snapshot Summary & "Place Order" button
+ * Phase 7 Checkout Screen & Phase 8 Paystack Payment Verification Flow.
  */
 @Composable
 fun CheckoutScreen(
@@ -77,6 +81,8 @@ fun CheckoutScreen(
     onSelectPaymentMethod: (PaymentMethod) -> Unit,
     onCustomerNotesChange: (String) -> Unit,
     onPlaceOrderClick: () -> Unit,
+    onInitializePaystackClick: (OrderDto) -> Unit,
+    onVerifyPaystackClick: (OrderDto) -> Unit,
     onViewOrdersClick: () -> Unit,
     onBackToHomeClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -85,6 +91,11 @@ fun CheckoutScreen(
     if (placedOrder != null) {
         OrderConfirmationScreen(
             order = placedOrder,
+            paystackSession = uiState.activePaystackSession,
+            isPaymentLoading = uiState.isPaymentLoading,
+            paymentStatusMessage = uiState.paymentStatusMessage,
+            onInitializePaystackClick = { onInitializePaystackClick(placedOrder) },
+            onVerifyPaystackClick = { onVerifyPaystackClick(placedOrder) },
             onViewOrdersClick = onViewOrdersClick,
             onBackToHomeClick = onBackToHomeClick,
             modifier = modifier
@@ -573,17 +584,22 @@ private fun NewAddressForm(
 }
 
 /**
- * Order Confirmation Screen shown immediately after an order is created in Phase 7.
- * Displays all immutable snapshots (`orderNumber`, `deliveryAddressSnapshot`, `foodNameSnapshot`,
- * `unitPriceSnapshot`, `deliveryFeeSnapshot`, `promoCodeSnapshot`, and `statusHistory`).
+ * Order Confirmation & Phase 8 Paystack Payment Verification Screen.
  */
 @Composable
 fun OrderConfirmationScreen(
     order: OrderDto,
+    paystackSession: InitializePaymentResponse?,
+    isPaymentLoading: Boolean,
+    paymentStatusMessage: String?,
+    onInitializePaystackClick: () -> Unit,
+    onVerifyPaystackClick: () -> Unit,
     onViewOrdersClick: () -> Unit,
     onBackToHomeClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val isPaid = order.paymentStatus == OrderPaymentStatus.PAID
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -609,7 +625,7 @@ fun OrderConfirmationScreen(
         }
 
         Text(
-            text = "Order Placed Successfully!",
+            text = if (isPaid) "Order Paid & Confirmed!" else "Order Placed Successfully!",
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.ExtraBold
         )
@@ -630,6 +646,30 @@ fun OrderConfirmationScreen(
                 )
             }
             OrderStatusBadge(status = order.status.name)
+            Surface(
+                color = if (isPaid) StatusReadyBg else StatusPendingBg,
+                shape = RoundedCornerShape(50)
+            ) {
+                Text(
+                    text = "PAYMENT: ${order.paymentStatus.name}",
+                    color = if (isPaid) StatusReadyText else StatusPendingText,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                )
+            }
+        }
+
+        // Phase 8: Paystack Payment & Backend Verification Card
+        if (order.paymentMethod == PaymentMethod.PAYSTACK) {
+            PaystackVerificationCard(
+                order = order,
+                paystackSession = paystackSession,
+                isPaymentLoading = isPaymentLoading,
+                paymentStatusMessage = paymentStatusMessage,
+                onInitializePaystackClick = onInitializePaystackClick,
+                onVerifyPaystackClick = onVerifyPaystackClick
+            )
         }
 
         // Snapshot Receipt Card
@@ -741,8 +781,45 @@ fun OrderConfirmationScreen(
             }
         }
 
+        // Order Status Audit History Card
+        Card(
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "Order Status Audit History",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                order.statusHistory.forEach { entry ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "${entry.previousStatus?.name ?: "NEW"} → ${entry.newStatus.name}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = entry.note ?: "",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+
         ChillPrimaryButton(
-            text = "View Order Progress & Payment",
+            text = "View All Orders & Payment History",
             onClick = onViewOrdersClick,
             leadingIcon = Icons.Default.ReceiptLong
         )
@@ -751,5 +828,104 @@ fun OrderConfirmationScreen(
             text = "Back to Home",
             onClick = onBackToHomeClick
         )
+    }
+}
+
+@Composable
+private fun PaystackVerificationCard(
+    order: OrderDto,
+    paystackSession: InitializePaymentResponse?,
+    isPaymentLoading: Boolean,
+    paymentStatusMessage: String?,
+    onInitializePaystackClick: () -> Unit,
+    onVerifyPaystackClick: () -> Unit
+) {
+    val isPaid = order.paymentStatus == OrderPaymentStatus.PAID
+    val reference = paystackSession?.transactionReference
+        ?: order.paymentReference
+        ?: "PAY-${order.orderNumber}"
+
+    Card(
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isPaid) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surface
+        ),
+        border = BorderStroke(
+            1.5.dp,
+            if (isPaid) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary
+        ),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = if (isPaid) Icons.Default.Verified else Icons.Default.Lock,
+                    contentDescription = null,
+                    tint = if (isPaid) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = if (isPaid) "Paystack Payment Verified by Backend" else "Paystack Secure Payment",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.ExtraBold
+                )
+            }
+
+            Text(
+                text = "Transaction Ref: $reference • Amount: ${order.formattedTotal} (${(order.totalAmount * 100).toLong()} Kobo)",
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.SemiBold
+            )
+
+            if (!paymentStatusMessage.isNullOrBlank()) {
+                Text(
+                    text = paymentStatusMessage,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (isPaid) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            if (!isPaid) {
+                if (paystackSession == null) {
+                    ChillPrimaryButton(
+                        text = "1. Initialize Paystack Checkout (${order.formattedTotal})",
+                        onClick = onInitializePaystackClick,
+                        isLoading = isPaymentLoading
+                    )
+                } else {
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = "Access Code: ${paystackSession.accessCode}",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "Checkout URL: ${paystackSession.authorizationUrl}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+
+                    ChillPrimaryButton(
+                        text = "2. Verify Payment on Backend (Secret Key Check)",
+                        onClick = onVerifyPaystackClick,
+                        isLoading = isPaymentLoading
+                    )
+                }
+            }
+        }
     }
 }

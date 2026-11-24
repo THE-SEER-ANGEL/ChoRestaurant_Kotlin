@@ -7,10 +7,13 @@ import com.chillrestaurant.app.data.model.AuthResponse
 import com.chillrestaurant.app.data.model.CartDto
 import com.chillrestaurant.app.data.model.CategoryDto
 import com.chillrestaurant.app.data.model.FoodItemDto
+import com.chillrestaurant.app.data.model.InitializePaymentRequest
+import com.chillrestaurant.app.data.model.InitializePaymentResponse
 import com.chillrestaurant.app.data.model.LoginRequest
 import com.chillrestaurant.app.data.model.MenuHomeFeedDto
 import com.chillrestaurant.app.data.model.MessageResponse
 import com.chillrestaurant.app.data.model.OrderDto
+import com.chillrestaurant.app.data.model.PaymentDto
 import com.chillrestaurant.app.data.model.PlaceOrderRequest
 import com.chillrestaurant.app.data.model.RegisterRequest
 import com.chillrestaurant.app.data.model.SaveAddressRequest
@@ -18,6 +21,7 @@ import com.chillrestaurant.app.data.model.UpdateAvailabilityRequest
 import com.chillrestaurant.app.data.model.UpdateCartItemRequest
 import com.chillrestaurant.app.data.model.UpdateProfileRequest
 import com.chillrestaurant.app.data.model.UserDto
+import com.chillrestaurant.app.data.model.VerifyPaymentRequest
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
@@ -119,4 +123,20 @@ interface ChillApiService {
 
     @POST("v1/checkout/orders")
     suspend fun placeOrder(@Body request: PlaceOrderRequest): OrderDto
+
+    // --- Phase 8: Paystack Payments & Backend Verification ---
+    @POST("v1/payments/initialize")
+    suspend fun initializePayment(@Body request: InitializePaymentRequest): InitializePaymentResponse
+
+    @POST("v1/payments/verify")
+    suspend fun verifyPayment(@Body request: VerifyPaymentRequest): PaymentDto
+
+    @POST("v1/payments/cod/{orderId}/collect")
+    suspend fun collectCashOnDelivery(@Path("orderId") orderId: Long): PaymentDto
+
+    @GET("v1/payments/order/{orderId}")
+    suspend fun getOrderPayments(@Path("orderId") orderId: Long): List<PaymentDto>
+
+    @GET("v1/payments/my")
+    suspend fun getMyPayments(): List<PaymentDto>
 }
