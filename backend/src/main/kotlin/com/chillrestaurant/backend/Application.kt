@@ -2,6 +2,15 @@ package com.chillrestaurant.backend
 
 import com.chillrestaurant.backend.config.AppConfig
 import com.chillrestaurant.backend.config.DatabaseFactory
+import com.chillrestaurant.backend.models.ErrorResponse
+import com.chillrestaurant.backend.plugins.ConflictException
+import com.chillrestaurant.backend.plugins.ForbiddenException
+import com.chillrestaurant.backend.plugins.JwtManager
+import com.chillrestaurant.backend.plugins.NotFoundException
+import com.chillrestaurant.backend.plugins.UnauthorizedException
+import com.chillrestaurant.backend.plugins.configureSecurity
+import com.chillrestaurant.backend.routes.authRoutes
+import com.chillrestaurant.backend.services.AuthService
 import io.ktor.http.*
 import io.ktor.serialization.kotlinx.json.*
 import io.ktor.server.application.*
@@ -25,12 +34,6 @@ data class HealthResponse(
     val databaseStatus: String
 )
 
-@Serializable
-data class ErrorResponse(
-    val error: String,
-    val message: String
-)
-
 fun main() {
     val config = AppConfig.load()
     embeddedServer(
@@ -45,7 +48,14 @@ fun Application.module(config: AppConfig = AppConfig.load()) {
     // 1. Initialize PostgreSQL connection pool (graceful if Postgres isn't running yet)
     DatabaseFactory.init(config)
 
-    // 2. JSON Serialization plugin
+    // 2. Initialize JWT Manager & Services
+    val jwtManager = JwtManager(config)
+    val authService = AuthService(jwtManager)
+
+    // 3. Configure JWT Authentication Plugin
+    configureSecurity(jwtManager)
+
+    // 4. JSON Serialization plugin
     install(ContentNegotiation) {
         json(
             Json {
@@ -57,10 +67,10 @@ fun Application.module(config: AppConfig = AppConfig.load()) {
         )
     }
 
-    // 3. Request Logging
+    // 5. Request Logging
     install(CallLogging)
 
-    // 4. CORS Configuration
+    // 6. CORS Configuration
     install(CORS) {
         anyHost()
         allowHeader(HttpHeaders.ContentType)
@@ -72,7 +82,7 @@ fun Application.module(config: AppConfig = AppConfig.load()) {
         allowMethod(HttpMethod.Delete)
     }
 
-    // 5. Consistent JSON error responses
+    // 7. Consistent JSON error responses across all endpoints
     install(StatusPages) {
         exception<IllegalArgumentException> { call, cause ->
             call.respond(
@@ -80,6 +90,51 @@ fun Application.module(config: AppConfig = AppConfig.load()) {
                 ErrorResponse(
                     error = "BAD_REQUEST",
                     message = cause.message ?: "Invalid request parameters."
+                )
+            )
+        }
+        exception<UnauthorizedException> { call, cause ->
+            call.respond(
+                HttpStatusCode.Unauthorized,
+                ErrorResponse(
+                    error = "UNAUTHORIZED",
+                    message = cause.message ?: "Authentication required."
+                )
+            )
+        }
+        exception<ForbiddenException> { call, cause ->
+            call.respond(
+                HttpStatusCode.Forbidden,
+                ErrorResponse(
+                    error = "FORBIDDEN",
+                    message = cause.message ?: "Access denied."
+                )
+            )
+        }
+        exception<NotFoundException> { call, cause ->
+            call.respond(
+                HttpStatusCode.NotFound,
+                ErrorResponse(
+                    error = "NOT_FOUND",
+                    message = cause.message ?: "Requested resource was not found."
+                )
+            )
+        }
+        exception<ConflictException> { call, cause ->
+            call.respond(
+                HttpStatusCode.Conflict,
+                ErrorResponse(
+                    error = "CONFLICT",
+                    message = cause.message ?: "Resource conflict."
+                )
+            )
+        }
+        exception<IllegalStateException> { call, cause ->
+            call.respond(
+                HttpStatusCode.ServiceUnavailable,
+                ErrorResponse(
+                    error = "SERVICE_UNAVAILABLE",
+                    message = cause.message ?: "Service dependency is currently unavailable."
                 )
             )
         }
@@ -95,7 +150,7 @@ fun Application.module(config: AppConfig = AppConfig.load()) {
         }
     }
 
-    // 6. Base Routes (Phase 1 Health Check)
+    // 8. Register API Routes
     routing {
         get("/api/health") {
             call.respond(
@@ -109,5 +164,8 @@ fun Application.module(config: AppConfig = AppConfig.load()) {
                 )
             )
         }
+
+        // Phase 4: Authentication & Profile Endpoints
+        authRoutes(authService)
     }
 }

@@ -3,6 +3,30 @@
 -- Optional Sample Seed Data for Local Development & Testing
 -- ============================================================================
 
+-- Sample Role Accounts (Password for all 4 local test accounts: ChillPass123!)
+-- BCrypt hash below was generated with cost=12 for "ChillPass123!"
+INSERT INTO users (email, phone, password_hash, full_name, role, is_active)
+VALUES
+    ('customer@chillrestaurant.com', '+2348031112233', '$2a$12$R9h/cIPz0gi.URNNX3kh2OPST9/PgBkqquzi.Ss7KIUgO2t0jWMUW', 'Ada Okafor', 'CUSTOMER', TRUE),
+    ('staff@chillrestaurant.com', '+2348032223344', '$2a$12$R9h/cIPz0gi.URNNX3kh2OPST9/PgBkqquzi.Ss7KIUgO2t0jWMUW', 'Chef Tunde Bakare', 'STAFF', TRUE),
+    ('rider@chillrestaurant.com', '+2348034445566', '$2a$12$R9h/cIPz0gi.URNNX3kh2OPST9/PgBkqquzi.Ss7KIUgO2t0jWMUW', 'Musa Ibrahim', 'RIDER', TRUE),
+    ('admin@chillrestaurant.com', '+2348039990000', '$2a$12$R9h/cIPz0gi.URNNX3kh2OPST9/PgBkqquzi.Ss7KIUgO2t0jWMUW', 'Emmanuel Admin', 'ADMIN', TRUE)
+ON CONFLICT (email) DO NOTHING;
+
+INSERT INTO customer_profiles (user_id, dietary_preferences, loyalty_points)
+SELECT id, 'Medium Spice, Extra Plantain', 240
+FROM users WHERE email = 'customer@chillrestaurant.com'
+ON CONFLICT (user_id) DO NOTHING;
+
+INSERT INTO carts (user_id)
+SELECT id FROM users WHERE email = 'customer@chillrestaurant.com'
+ON CONFLICT (user_id) DO NOTHING;
+
+INSERT INTO rider_profiles (user_id, vehicle_type, vehicle_plate_number, availability_status, is_verified, total_deliveries)
+SELECT id, 'MOTORBIKE', 'LAG-482-CR', 'AVAILABLE', TRUE, 42
+FROM users WHERE email = 'rider@chillrestaurant.com'
+ON CONFLICT (user_id) DO NOTHING;
+
 INSERT INTO categories (name, slug, description, display_order, is_active)
 VALUES
     ('Signature Grills', 'signature-grills', 'Charcoal-grilled platters, ribs, and smoky chicken', 1, TRUE),

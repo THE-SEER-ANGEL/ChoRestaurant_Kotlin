@@ -45,7 +45,7 @@ ChoRestaurant_Kotlin/
 - [System Architecture](docs/architecture.md) — Component boundaries, security principles, and data flow.
 - [Setup Instructions](docs/setup.md) — How to install PostgreSQL, Android Studio, and run the project on Windows.
 - [Database Design](docs/database-design.md) — Complete 19-table PostgreSQL schema, relationships, constraints, and snapshots.
-- `docs/api-docs.md` — *(Updated incrementally)* REST API endpoints, request payloads, and response formats.
+- [REST API Documentation](docs/api-docs.md) — REST API endpoints, request payloads, and response formats.
 
 ---
 
@@ -54,7 +54,7 @@ ChoRestaurant_Kotlin/
 - [x] **Phase 1**: Project planning, folder structure, initial documentation, backend & Android scaffolding
 - [x] **Phase 2**: Database design (19 entities, relationships, constraints, migrations)
 - [x] **Phase 3**: Android design foundation (Chill Restaurant branding, colors, typography, reusable components)
-- [ ] **Phase 4**: Authentication (Registration, Login, Logout, JWT persistence, Role handling)
+- [x] **Phase 4**: Authentication (Registration, Login, Logout, JWT persistence, Role handling)
 - [ ] **Phase 5**: Menu (Categories, Food listings, Search, Food details, Images)
 - [ ] **Phase 6**: Cart (Add/remove items, Quantity changes, Cart calculations)
 - [ ] **Phase 7**: Checkout (Addresses, Delivery fees, Promotions, Order creation)

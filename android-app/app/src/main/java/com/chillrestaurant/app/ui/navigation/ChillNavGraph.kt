@@ -22,30 +22,52 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.chillrestaurant.app.ChillApplication
 import com.chillrestaurant.app.ui.components.ChillEmptyStateView
 import com.chillrestaurant.app.ui.components.OrderStatusBadge
+import com.chillrestaurant.app.ui.screens.auth.AccountPortalScreen
+import com.chillrestaurant.app.ui.screens.auth.AuthViewModel
 import com.chillrestaurant.app.ui.screens.home.HomeScreen
 
 /**
  * Main Navigation Compose host with Material 3 bottom navigation bar.
  *
- * Connects our Phase 3 HomeScreen and sets up clean destination placeholders
- * for Menu (Phase 5), Cart (Phase 6), Orders (Phase 9), and Profile/Auth (Phase 4).
+ * Connects:
+ * - HomeScreen (Phase 3)
+ * - AccountPortalScreen / AuthViewModel (Phase 4: Login, Registration, JWT persistence, Role handling)
+ * - Upcoming destinations for Menu (Phase 5), Cart (Phase 6), and Orders (Phase 9)
  */
 @Composable
 fun ChillNavGraph(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val appContainer = remember(context) {
+        (context.applicationContext as ChillApplication).container
+    }
+
+    val authViewModel: AuthViewModel = viewModel(
+        factory = AuthViewModel.provideFactory(
+            apiService = appContainer.apiService,
+            sessionDataStore = appContainer.sessionDataStore,
+            json = appContainer.json
+        )
+    )
+    val session by authViewModel.sessionState.collectAsStateWithLifecycle()
+    val authUiState by authViewModel.uiState.collectAsStateWithLifecycle()
+
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route ?: ChillBottomTab.HOME.route
 
-    // Local preview counter so tapping "+ Add" on HomeScreen increments the Cart badge immediately
     var previewCartCount by remember { mutableIntStateOf(0) }
 
     Scaffold(
@@ -57,6 +79,12 @@ fun ChillNavGraph(modifier: Modifier = Modifier) {
             ) {
                 ChillBottomTab.entries.forEach { tab ->
                     val selected = currentRoute == tab.route
+                    val tabLabel = if (tab == ChillBottomTab.PROFILE && session.isLoggedIn) {
+                        session.user?.role?.name?.lowercase()?.replaceFirstChar { it.uppercase() } ?: "Profile"
+                    } else {
+                        tab.label
+                    }
+
                     NavigationBarItem(
                         selected = selected,
                         onClick = {
@@ -80,15 +108,15 @@ fun ChillNavGraph(modifier: Modifier = Modifier) {
                                         }
                                     }
                                 ) {
-                                    Icon(imageVector = tab.icon, contentDescription = tab.label)
+                                    Icon(imageVector = tab.icon, contentDescription = tabLabel)
                                 }
                             } else {
-                                Icon(imageVector = tab.icon, contentDescription = tab.label)
+                                Icon(imageVector = tab.icon, contentDescription = tabLabel)
                             }
                         },
                         label = {
                             Text(
-                                text = tab.label,
+                                text = tabLabel,
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                             )
@@ -160,11 +188,20 @@ fun ChillNavGraph(modifier: Modifier = Modifier) {
             }
 
             composable(ChillBottomTab.PROFILE.route) {
-                ChillEmptyStateView(
-                    title = "Account & Role Portal (Phase 4)",
-                    subtitle = "Next up in Phase 4: Customer, Staff, Rider, and Admin login, registration, and JWT session persistence.",
-                    icon = ChillBottomTab.PROFILE.icon,
-                    modifier = Modifier.fillMaxSize()
+                AccountPortalScreen(
+                    session = session,
+                    uiState = authUiState,
+                    onFullNameChange = authViewModel::onFullNameChange,
+                    onEmailChange = authViewModel::onEmailChange,
+                    onPhoneChange = authViewModel::onPhoneChange,
+                    onPasswordChange = authViewModel::onPasswordChange,
+                    onConfirmPasswordChange = authViewModel::onConfirmPasswordChange,
+                    onToggleAuthMode = authViewModel::toggleAuthMode,
+                    onSubmitLogin = authViewModel::submitLogin,
+                    onSubmitRegistration = authViewModel::submitRegistration,
+                    onDemoRoleLogin = authViewModel::signInWithDemoRole,
+                    onUpdateProfile = authViewModel::updateProfile,
+                    onLogout = authViewModel::logout
                 )
             }
         }
