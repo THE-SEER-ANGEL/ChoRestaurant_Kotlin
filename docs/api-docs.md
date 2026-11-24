@@ -124,3 +124,55 @@ Validates the token and acknowledges logout while the Android client clears its 
     "message": "Logged out successfully. Client should discard local JWT token."
   }
   ```
+
+---
+
+## 3. Menu & Food Catalog (`/api/v1/menu`)
+
+### 3.1 `GET /api/v1/menu/home`
+Returns the consolidated Customer Home feed in a single request: active categories, featured chef specials, popular items, and any active promotional campaign banner.
+
+- **Authentication**: Public
+- **Success Response (`200 OK`)**: Returns `MenuHomeFeedDto` (`categories`, `featuredItems`, `popularItems`, `activeCampaign`).
+
+### 3.2 `GET /api/v1/menu/categories`
+Lists all active food categories ordered by `displayOrder`, including `availableItemCount`.
+
+- **Authentication**: Public
+- **Success Response (`200 OK`)**: Array of `CategoryDto`.
+
+### 3.3 `GET /api/v1/menu/items`
+Searches and filters menu food items.
+
+- **Authentication**: Public
+- **Optional Query Parameters**:
+  - `categoryId` (`Long`) — Filter by category primary key
+  - `categorySlug` (`String`) — Filter by category slug (e.g., `signature-grills`)
+  - `search` (`String`) — Case-insensitive keyword search across meal name, description, and category
+  - `availableOnly` (`Boolean`) — Return only currently available meals
+  - `featuredOnly` (`Boolean`) — Return only featured meals
+  - `maxPrice` (`Double`) — Maximum price filter
+  - `maxPrepMinutes` (`Int`) — Maximum estimated preparation time in minutes
+- **Success Response (`200 OK`)**: Array of `FoodItemDto`.
+
+### 3.4 `GET /api/v1/menu/items/{id}`
+Returns full details for a single food item by ID.
+
+- **Authentication**: Public
+- **Success Response (`200 OK`)**: `FoodItemDto`
+- **Error Response (`404 Not Found`)**: When the food item ID does not exist.
+
+### 3.5 `PATCH /api/v1/menu/items/{id}/availability`
+Toggles whether a food item is available (`true`) or sold out (`false`).
+
+- **Authentication**: Required (`Bearer JWT` with role `STAFF` or `ADMIN`)
+- **Request Body**:
+  ```json
+  {
+    "isAvailable": false
+  }
+  ```
+- **Success Response (`200 OK`)**: Updated `FoodItemDto`
+- **Error Responses**:
+  - `401 Unauthorized`: Missing or invalid token.
+  - `403 Forbidden`: Authenticated user is not `STAFF` or `ADMIN`.

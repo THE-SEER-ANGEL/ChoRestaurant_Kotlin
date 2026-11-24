@@ -55,7 +55,7 @@ ChoRestaurant_Kotlin/
 - [x] **Phase 2**: Database design (19 entities, relationships, constraints, migrations)
 - [x] **Phase 3**: Android design foundation (Chill Restaurant branding, colors, typography, reusable components)
 - [x] **Phase 4**: Authentication (Registration, Login, Logout, JWT persistence, Role handling)
-- [ ] **Phase 5**: Menu (Categories, Food listings, Search, Food details, Images)
+- [x] **Phase 5**: Menu (Categories, Food listings, Search, Food details, Images)
 - [ ] **Phase 6**: Cart (Add/remove items, Quantity changes, Cart calculations)
 - [ ] **Phase 7**: Checkout (Addresses, Delivery fees, Promotions, Order creation)
 - [ ] **Phase 8**: Payments (Paystack integration, Backend verification, Payment records)

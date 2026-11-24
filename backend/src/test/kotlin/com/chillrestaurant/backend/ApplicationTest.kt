@@ -60,4 +60,30 @@ class ApplicationTest {
         assertEquals(42L, decoded.getClaim("userId").asLong())
         assertEquals("CUSTOMER", decoded.getClaim("role").asString())
     }
+
+    @Test
+    fun `staff menu availability endpoint rejects customer role with 403 Forbidden`() = testApplication {
+        val testConfig = AppConfig.load().copy(dbAutoConnect = false)
+        val jwtManager = JwtManager(testConfig)
+        val customerToken = jwtManager.generateToken(
+            UserDto(
+                id = 10L,
+                email = "customer@chillrestaurant.com",
+                fullName = "Ada Customer",
+                role = UserRole.CUSTOMER,
+                isActive = true
+            )
+        )
+
+        application {
+            module(testConfig)
+        }
+
+        val response = client.patch("/api/v1/menu/items/1/availability") {
+            header(HttpHeaders.Authorization, "Bearer $customerToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"isAvailable":false}""")
+        }
+        assertEquals(HttpStatusCode.Forbidden, response.status)
+    }
 }

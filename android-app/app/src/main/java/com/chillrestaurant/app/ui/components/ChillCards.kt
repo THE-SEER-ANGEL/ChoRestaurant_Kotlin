@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -32,15 +33,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
+import com.chillrestaurant.app.data.model.FoodItemDto
 import com.chillrestaurant.app.ui.theme.ChillEmberPrimary
 import com.chillrestaurant.app.ui.theme.ChillSaffronSecondary
 import com.chillrestaurant.app.ui.theme.ChillStarGold
 
 /**
- * Preview model used by our reusable food cards.
+ * UI model used by our reusable food cards.
  */
 data class FoodCardUiModel(
     val id: Long,
@@ -52,11 +56,38 @@ data class FoodCardUiModel(
     val rating: Double,
     val reviewCount: Int,
     val calories: Int?,
+    val imageUrl: String? = null,
     val spicyLevel: Int = 0,
     val isAvailable: Boolean = true,
     val isFeatured: Boolean = false,
     val accentColorHex: Long = 0xFFD84315
 )
+
+fun FoodItemDto.toCardUiModel(): FoodCardUiModel {
+    val accent = when (categorySlug) {
+        "signature-grills" -> 0xFFD84315
+        "artisan-burgers" -> 0xFFB45309
+        "rice-and-bowls" -> 0xFFC2410C
+        "chilled-drinks" -> 0xFF2E7D32
+        else -> 0xFF7C2D12
+    }
+    return FoodCardUiModel(
+        id = id,
+        name = name,
+        categoryName = categoryName,
+        description = description,
+        priceFormatted = formattedPrice,
+        prepTimeMinutes = estimatedPrepMinutes,
+        rating = averageRating,
+        reviewCount = reviewCount,
+        calories = calories,
+        imageUrl = imageUrl,
+        spicyLevel = spicyLevel,
+        isAvailable = isAvailable,
+        isFeatured = isFeatured,
+        accentColorHex = accent
+    )
+}
 
 /**
  * Hero Promotional Campaign Banner displayed at the top of the Customer Home Screen.
@@ -188,6 +219,7 @@ fun CategoryChip(
 
 /**
  * Featured Meal Card for horizontal "Chef's Specials" carousel on the Home screen.
+ * Uses Coil `AsyncImage` to render food photography with a warm gradient fallback.
  */
 @Composable
 fun FeaturedMealCard(
@@ -207,11 +239,10 @@ fun FeaturedMealCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
     ) {
         Column {
-            // Illustrated Food Header Plate with Prep Time & Rating Badges
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(135.dp)
+                    .height(140.dp)
                     .background(
                         brush = Brush.verticalGradient(
                             colors = listOf(
@@ -220,81 +251,95 @@ fun FeaturedMealCard(
                             )
                         )
                     )
-                    .padding(12.dp)
             ) {
-                // Rating badge top-left
-                Surface(
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-                    shape = RoundedCornerShape(50),
-                    modifier = Modifier.align(Alignment.TopStart)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Star,
-                            contentDescription = "Rating",
-                            tint = ChillStarGold,
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = "${item.rating} (${item.reviewCount})",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+                if (!item.imageUrl.isNullOrBlank()) {
+                    AsyncImage(
+                        model = item.imageUrl,
+                        contentDescription = item.name,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
                 }
 
-                // Prep time badge bottom-left
-                Surface(
-                    color = Color.Black.copy(alpha = 0.6f),
-                    shape = RoundedCornerShape(50),
-                    modifier = Modifier.align(Alignment.BottomStart)
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(12.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Schedule,
-                            contentDescription = "Prep time",
-                            tint = Color.White,
-                            modifier = Modifier.size(12.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = "${item.prepTimeMinutes} min",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.White
-                        )
-                    }
-                }
-
-                // Spice level indicator top-right
-                if (item.spicyLevel > 0) {
+                    // Rating badge top-left
                     Surface(
-                        color = ChillEmberPrimary,
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
                         shape = RoundedCornerShape(50),
-                        modifier = Modifier.align(Alignment.TopEnd)
+                        modifier = Modifier.align(Alignment.TopStart)
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
-                                imageVector = Icons.Default.LocalFireDepartment,
-                                contentDescription = "Spicy",
+                                imageVector = Icons.Default.Star,
+                                contentDescription = "Rating",
+                                tint = ChillStarGold,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = "${item.rating} (${item.reviewCount})",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+
+                    // Prep time badge bottom-left
+                    Surface(
+                        color = Color.Black.copy(alpha = 0.65f),
+                        shape = RoundedCornerShape(50),
+                        modifier = Modifier.align(Alignment.BottomStart)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Schedule,
+                                contentDescription = "Prep time",
                                 tint = Color.White,
                                 modifier = Modifier.size(12.dp)
                             )
+                            Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = "x${item.spicyLevel}",
+                                text = "${item.prepTimeMinutes} min",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = Color.White,
-                                fontWeight = FontWeight.Bold
+                                color = Color.White
                             )
+                        }
+                    }
+
+                    // Spice level indicator top-right
+                    if (item.spicyLevel > 0) {
+                        Surface(
+                            color = ChillEmberPrimary,
+                            shape = RoundedCornerShape(50),
+                            modifier = Modifier.align(Alignment.TopEnd)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.LocalFireDepartment,
+                                    contentDescription = "Spicy",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(12.dp)
+                                )
+                                Text(
+                                    text = "x${item.spicyLevel}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color.White,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                         }
                     }
                 }
@@ -363,6 +408,7 @@ fun FeaturedMealCard(
 
 /**
  * Horizontal Menu List Card used in full category listings and search results.
+ * Renders food thumbnail via Coil `AsyncImage` when `imageUrl` is provided.
  */
 @Composable
 fun MenuFoodItemCard(
@@ -387,10 +433,10 @@ fun MenuFoodItemCard(
                 .padding(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Left Food Thumbnail Plate
+            // Left Food Thumbnail Plate (Coil AsyncImage + fallback gradient)
             Box(
                 modifier = Modifier
-                    .size(92.dp)
+                    .size(94.dp)
                     .clip(RoundedCornerShape(16.dp))
                     .background(
                         brush = Brush.linearGradient(
@@ -399,12 +445,21 @@ fun MenuFoodItemCard(
                                 Color(item.accentColorHex).copy(alpha = 0.4f)
                             )
                         )
-                    ),
-                contentAlignment = Alignment.BottomStart
+                    )
             ) {
+                if (!item.imageUrl.isNullOrBlank()) {
+                    AsyncImage(
+                        model = item.imageUrl,
+                        contentDescription = item.name,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+
                 Surface(
-                    color = Color.Black.copy(alpha = 0.6f),
-                    shape = RoundedCornerShape(topEnd = 10.dp)
+                    color = Color.Black.copy(alpha = 0.65f),
+                    shape = RoundedCornerShape(topEnd = 10.dp),
+                    modifier = Modifier.align(Alignment.BottomStart)
                 ) {
                     Text(
                         text = "${item.prepTimeMinutes}m",

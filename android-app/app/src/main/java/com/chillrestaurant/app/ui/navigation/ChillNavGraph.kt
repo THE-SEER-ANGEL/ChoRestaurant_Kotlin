@@ -38,14 +38,17 @@ import com.chillrestaurant.app.ui.components.OrderStatusBadge
 import com.chillrestaurant.app.ui.screens.auth.AccountPortalScreen
 import com.chillrestaurant.app.ui.screens.auth.AuthViewModel
 import com.chillrestaurant.app.ui.screens.home.HomeScreen
+import com.chillrestaurant.app.ui.screens.menu.MenuCatalogScreen
+import com.chillrestaurant.app.ui.screens.menu.MenuViewModel
 
 /**
  * Main Navigation Compose host with Material 3 bottom navigation bar.
  *
  * Connects:
- * - HomeScreen (Phase 3)
- * - AccountPortalScreen / AuthViewModel (Phase 4: Login, Registration, JWT persistence, Role handling)
- * - Upcoming destinations for Menu (Phase 5), Cart (Phase 6), and Orders (Phase 9)
+ * - HomeScreen (Phases 3 & 5)
+ * - MenuCatalogScreen & FoodDetailScreen (Phase 5)
+ * - AccountPortalScreen / AuthViewModel (Phase 4)
+ * - Upcoming destinations for Cart (Phase 6) and Orders (Phase 9)
  */
 @Composable
 fun ChillNavGraph(modifier: Modifier = Modifier) {
@@ -63,6 +66,11 @@ fun ChillNavGraph(modifier: Modifier = Modifier) {
     )
     val session by authViewModel.sessionState.collectAsStateWithLifecycle()
     val authUiState by authViewModel.uiState.collectAsStateWithLifecycle()
+
+    val menuViewModel: MenuViewModel = viewModel(
+        factory = MenuViewModel.provideFactory(apiService = appContainer.apiService)
+    )
+    val menuUiState by menuViewModel.uiState.collectAsStateWithLifecycle()
 
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -140,7 +148,16 @@ fun ChillNavGraph(modifier: Modifier = Modifier) {
         ) {
             composable(ChillBottomTab.HOME.route) {
                 HomeScreen(
+                    menuUiState = menuUiState,
+                    onSearchQueryChange = menuViewModel::onSearchQueryChange,
+                    onSelectCategory = menuViewModel::selectCategory,
+                    onResetFilters = menuViewModel::resetFilters,
                     onNavigateToMenu = {
+                        menuViewModel.closeFoodDetails()
+                        navController.navigate(ChillBottomTab.MENU.route)
+                    },
+                    onOpenFoodDetails = { foodId ->
+                        menuViewModel.openFoodDetails(foodId)
                         navController.navigate(ChillBottomTab.MENU.route)
                     },
                     onAddItemToCart = {
@@ -150,12 +167,23 @@ fun ChillNavGraph(modifier: Modifier = Modifier) {
             }
 
             composable(ChillBottomTab.MENU.route) {
-                ChillEmptyStateView(
-                    title = "Full Menu & Filters (Phase 5)",
-                    subtitle = "Full category browsing, dietary filters, and food detail sheets will be connected to the Ktor API in Phase 5.",
-                    actionText = "Back to Home",
-                    onActionClick = { navController.navigate(ChillBottomTab.HOME.route) },
-                    modifier = Modifier.fillMaxSize()
+                MenuCatalogScreen(
+                    uiState = menuUiState,
+                    currentUserRole = session.user?.role,
+                    onSearchQueryChange = menuViewModel::onSearchQueryChange,
+                    onSelectCategory = menuViewModel::selectCategory,
+                    onToggleOnlyAvailable = menuViewModel::toggleOnlyAvailableFilter,
+                    onToggleFastPrep = menuViewModel::toggleFastPrepFilter,
+                    onResetFilters = menuViewModel::resetFilters,
+                    onRefreshMenu = menuViewModel::refreshMenu,
+                    onOpenFoodDetails = menuViewModel::openFoodDetails,
+                    onCloseFoodDetails = menuViewModel::closeFoodDetails,
+                    onUpdateDetailQuantity = menuViewModel::updateDetailQuantity,
+                    onSpecialInstructionsChange = menuViewModel::onSpecialInstructionsChange,
+                    onAddToCart = { _, qty, _ ->
+                        previewCartCount += qty
+                    },
+                    onToggleAvailability = menuViewModel::toggleFoodItemAvailability
                 )
             }
 
@@ -164,7 +192,7 @@ fun ChillNavGraph(modifier: Modifier = Modifier) {
                     title = if (previewCartCount == 0) "Your Cart is Empty" else "$previewCartCount Item(s) in Preview Cart",
                     subtitle = "Cart quantity controls, promo code validation, and checkout calculations arrive in Phases 6 & 7.",
                     actionText = "Browse Meals",
-                    onActionClick = { navController.navigate(ChillBottomTab.HOME.route) },
+                    onActionClick = { navController.navigate(ChillBottomTab.MENU.route) },
                     modifier = Modifier.fillMaxSize()
                 )
             }
