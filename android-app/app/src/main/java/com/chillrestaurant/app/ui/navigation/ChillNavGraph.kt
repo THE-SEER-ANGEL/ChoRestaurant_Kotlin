@@ -1,13 +1,22 @@
 package com.chillrestaurant.app.ui.navigation
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -37,9 +46,14 @@ import com.chillrestaurant.app.ui.screens.auth.AccountPortalScreen
 import com.chillrestaurant.app.ui.screens.auth.AuthViewModel
 import com.chillrestaurant.app.ui.screens.cart.CartScreen
 import com.chillrestaurant.app.ui.screens.cart.CartViewModel
+import com.chillrestaurant.app.ui.screens.checkout.CheckoutScreen
+import com.chillrestaurant.app.ui.screens.checkout.CheckoutViewModel
 import com.chillrestaurant.app.ui.screens.home.HomeScreen
 import com.chillrestaurant.app.ui.screens.menu.MenuCatalogScreen
 import com.chillrestaurant.app.ui.screens.menu.MenuViewModel
+import com.chillrestaurant.app.ui.theme.ChillSpacing
+
+private const val ROUTE_CHECKOUT = "checkout"
 
 /**
  * Main Navigation Compose host with Material 3 bottom navigation bar.
@@ -48,8 +62,8 @@ import com.chillrestaurant.app.ui.screens.menu.MenuViewModel
  * - HomeScreen (Phases 3 & 5)
  * - MenuCatalogScreen & FoodDetailScreen (Phase 5)
  * - CartScreen & CartViewModel (Phase 6)
+ * - CheckoutScreen & OrderConfirmationScreen (Phase 7)
  * - AccountPortalScreen / AuthViewModel (Phase 4)
- * - Upcoming destinations for Checkout (Phase 7) and Orders (Phase 9)
  */
 @Composable
 fun ChillNavGraph(modifier: Modifier = Modifier) {
@@ -82,6 +96,14 @@ fun ChillNavGraph(modifier: Modifier = Modifier) {
     val cartUiState by cartViewModel.uiState.collectAsStateWithLifecycle()
     val totalCartItems = cartUiState.cart.totalItemsCount
 
+    val checkoutViewModel: CheckoutViewModel = viewModel(
+        factory = CheckoutViewModel.provideFactory(
+            apiService = appContainer.apiService,
+            sessionDataStore = appContainer.sessionDataStore
+        )
+    )
+    val checkoutUiState by checkoutViewModel.uiState.collectAsStateWithLifecycle()
+
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route ?: ChillBottomTab.HOME.route
@@ -94,7 +116,8 @@ fun ChillNavGraph(modifier: Modifier = Modifier) {
                 tonalElevation = 8.dp
             ) {
                 ChillBottomTab.entries.forEach { tab ->
-                    val selected = currentRoute == tab.route
+                    val selected = currentRoute == tab.route ||
+                        (tab == ChillBottomTab.CART && currentRoute == ROUTE_CHECKOUT)
                     val tabLabel = if (tab == ChillBottomTab.PROFILE && session.isLoggedIn) {
                         session.user?.role?.name?.lowercase()?.replaceFirstChar { it.uppercase() } ?: "Profile"
                     } else {
@@ -212,27 +235,126 @@ fun ChillNavGraph(modifier: Modifier = Modifier) {
                         navController.navigate(ChillBottomTab.MENU.route)
                     },
                     onProceedToCheckoutClick = {
-                        // Connects directly to Phase 7 Checkout screen next
-                        navController.navigate(ChillBottomTab.ORDERS.route)
+                        checkoutViewModel.clearConfirmation()
+                        checkoutViewModel.loadAddresses()
+                        navController.navigate(ROUTE_CHECKOUT)
+                    }
+                )
+            }
+
+            composable(ROUTE_CHECKOUT) {
+                CheckoutScreen(
+                    cart = cartUiState.cart,
+                    uiState = checkoutUiState,
+                    onBackToCartClick = { navController.popBackStack() },
+                    onSelectAddress = checkoutViewModel::selectAddress,
+                    onToggleAddAddressForm = checkoutViewModel::toggleAddAddressForm,
+                    onNewAddressLabelChange = checkoutViewModel::onNewAddressLabelChange,
+                    onNewRecipientNameChange = checkoutViewModel::onNewRecipientNameChange,
+                    onNewRecipientPhoneChange = checkoutViewModel::onNewRecipientPhoneChange,
+                    onNewStreetAddressChange = checkoutViewModel::onNewStreetAddressChange,
+                    onNewCityChange = checkoutViewModel::onNewCityChange,
+                    onNewLandmarkChange = checkoutViewModel::onNewLandmarkChange,
+                    onNewDeliveryInstructionsChange = checkoutViewModel::onNewDeliveryInstructionsChange,
+                    onSaveNewAddress = checkoutViewModel::saveNewAddress,
+                    onSelectPaymentMethod = checkoutViewModel::selectPaymentMethod,
+                    onCustomerNotesChange = checkoutViewModel::onCustomerNotesChange,
+                    onPlaceOrderClick = {
+                        checkoutViewModel.placeOrder(
+                            cart = cartUiState.cart,
+                            onOrderPlacedSuccess = {
+                                cartViewModel.clearCart()
+                            }
+                        )
+                    },
+                    onViewOrdersClick = {
+                        checkoutViewModel.clearConfirmation()
+                        navController.navigate(ChillBottomTab.ORDERS.route) {
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                        }
+                    },
+                    onBackToHomeClick = {
+                        checkoutViewModel.clearConfirmation()
+                        navController.navigate(ChillBottomTab.HOME.route) {
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                        }
                     }
                 )
             }
 
             composable(ChillBottomTab.ORDERS.route) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(24.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    OrderStatusBadge(status = "PREPARING")
-                    Spacer(modifier = Modifier.height(12.dp))
+                val recentOrders = checkoutUiState.placedOrdersHistory
+                if (recentOrders.isEmpty()) {
                     ChillEmptyStateView(
-                        title = "Checkout & Orders (Phases 7–9)",
-                        subtitle = "Next up in Phase 7: Delivery address selection, delivery fee rules, promo snapshot, and placing an order.",
-                        icon = ChillBottomTab.ORDERS.icon
+                        title = "No Orders Placed Yet",
+                        subtitle = "Add your favorite meals to the cart and complete checkout to track your orders here. Full Paystack payment verification & Order lifecycle tracking arrive in Phases 8 & 9.",
+                        icon = ChillBottomTab.ORDERS.icon,
+                        actionText = "Browse Menu",
+                        onActionClick = { navController.navigate(ChillBottomTab.MENU.route) },
+                        modifier = Modifier.fillMaxSize()
                     )
+                } else {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.background),
+                        contentPadding = PaddingValues(
+                            horizontal = ChillSpacing.screenHorizontal,
+                            vertical = ChillSpacing.md
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        item {
+                            Text(
+                                text = "Your Orders",
+                                style = MaterialTheme.typography.headlineLarge,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
+                        items(recentOrders, key = { it.orderNumber }) { order ->
+                            Card(
+                                shape = RoundedCornerShape(18.dp),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = order.orderNumber,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.ExtraBold
+                                        )
+                                        OrderStatusBadge(status = order.status.name)
+                                    }
+                                    Text(
+                                        text = "${order.items.sumOf { it.quantity }} item(s) • ${order.formattedTotal} (${order.paymentMethod.name})",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = order.deliveryAddressSnapshot,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
 

@@ -227,3 +227,51 @@ Validates and applies a promotional discount code (such as `CHILL20`) to the car
 
 ### 4.7 `DELETE /api/v1/cart/promo`
 Removes the currently applied promotional code from the cart.
+
+---
+
+## 5. Delivery Addresses & Checkout (`/api/v1/addresses` & `/api/v1/checkout`)
+
+All address and checkout endpoints require `Authorization: Bearer <jwt_token>`.
+
+### 5.1 `GET /api/v1/addresses`
+Lists the authenticated customer's active delivery addresses along with the calculated zone `estimatedDeliveryFee` (`1200.0`, `1500.0`, or `2000.0`).
+
+### 5.2 `POST /api/v1/addresses`
+Creates a new delivery address and updates `customer_profiles.default_address_id` if `isDefault` is `true` (or if it is the customer's first address).
+
+- **Request Body**:
+  ```json
+  {
+    "label": "Home",
+    "recipientName": "Ada Okafor",
+    "recipientPhone": "+2348031112233",
+    "streetAddress": "14 Adeola Odeku Street",
+    "city": "Victoria Island",
+    "state": "Lagos",
+    "landmark": "Opposite Mega Plaza",
+    "deliveryInstructions": "Ring the gate bell",
+    "isDefault": true
+  }
+  ```
+
+### 5.3 `PUT /api/v1/addresses/{id}` & `DELETE /api/v1/addresses/{id}`
+Updates or soft-archives (`is_archived = true`) a delivery address so historical orders referencing it are never broken.
+
+### 5.4 `POST /api/v1/checkout/orders`
+Atomically places an order inside a single database transaction:
+1. Verifies delivery address ownership and snapshots `delivery_address_snapshot`, `recipient_name_snapshot`, `recipient_phone_snapshot`, and `delivery_fee_snapshot`.
+2. Queries `food_items` for current prices and snapshots `food_name_snapshot`, `unit_price_snapshot`, and `line_total` into `order_items`.
+3. Validates any applied `promoCode`, calculates `discount_amount`, and increments `promo_codes.used_count`.
+4. Creates initial records in `orders`, `order_items`, `order_status_history`, `payments`, `deliveries`, and `notifications`, and clears the customer's shopping cart.
+
+- **Request Body**:
+  ```json
+  {
+    "deliveryAddressId": 1,
+    "paymentMethod": "PAYSTACK",
+    "promoCode": "CHILL20",
+    "customerNotes": "Please pack extra napkins"
+  }
+  ```
+- **Success Response (`201 Created`)**: Returns the complete `OrderDto` with `orderNumber`, snapshots, `items`, `statusHistory`, and `paymentReference`.

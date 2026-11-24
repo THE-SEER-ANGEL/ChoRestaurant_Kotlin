@@ -1,6 +1,7 @@
 package com.chillrestaurant.app.data.api
 
 import com.chillrestaurant.app.data.model.AddToCartRequest
+import com.chillrestaurant.app.data.model.AddressDto
 import com.chillrestaurant.app.data.model.ApplyPromoCodeRequest
 import com.chillrestaurant.app.data.model.AuthResponse
 import com.chillrestaurant.app.data.model.CartDto
@@ -9,7 +10,10 @@ import com.chillrestaurant.app.data.model.FoodItemDto
 import com.chillrestaurant.app.data.model.LoginRequest
 import com.chillrestaurant.app.data.model.MenuHomeFeedDto
 import com.chillrestaurant.app.data.model.MessageResponse
+import com.chillrestaurant.app.data.model.OrderDto
+import com.chillrestaurant.app.data.model.PlaceOrderRequest
 import com.chillrestaurant.app.data.model.RegisterRequest
+import com.chillrestaurant.app.data.model.SaveAddressRequest
 import com.chillrestaurant.app.data.model.UpdateAvailabilityRequest
 import com.chillrestaurant.app.data.model.UpdateCartItemRequest
 import com.chillrestaurant.app.data.model.UpdateProfileRequest
@@ -96,4 +100,23 @@ interface ChillApiService {
 
     @DELETE("v1/cart/promo")
     suspend fun removePromoCode(): CartDto
+
+    // --- Phase 7: Delivery Addresses & Checkout Order Creation ---
+    @GET("v1/addresses")
+    suspend fun getAddresses(): List<AddressDto>
+
+    @POST("v1/addresses")
+    suspend fun createAddress(@Body request: SaveAddressRequest): AddressDto
+
+    @PUT("v1/addresses/{id}")
+    suspend fun updateAddress(
+        @Path("id") id: Long,
+        @Body request: SaveAddressRequest
+    ): AddressDto
+
+    @DELETE("v1/addresses/{id}")
+    suspend fun deleteAddress(@Path("id") id: Long): MessageResponse
+
+    @POST("v1/checkout/orders")
+    suspend fun placeOrder(@Body request: PlaceOrderRequest): OrderDto
 }

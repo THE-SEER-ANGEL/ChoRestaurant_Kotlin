@@ -7,6 +7,7 @@ import com.chillrestaurant.backend.models.DiscountType
 import com.chillrestaurant.backend.models.UserDto
 import com.chillrestaurant.backend.models.UserRole
 import com.chillrestaurant.backend.plugins.JwtManager
+import com.chillrestaurant.backend.services.AddressService
 import com.chillrestaurant.backend.services.AuthService
 import com.chillrestaurant.backend.services.CartService
 import io.ktor.client.request.*
@@ -139,5 +140,23 @@ class ApplicationTest {
         assertEquals(3500.0, cart.discountAmount)
         assertEquals(1200.0, cart.estimatedDeliveryFee)
         assertEquals(17500.0, cart.totalAmount)
+    }
+
+    @Test
+    fun `zone delivery fee calculation and address snapshot formatting work accurately`() {
+        assertEquals(1200.0, AddressService.calculateDeliveryFeeForLocation("Victoria Island", "14 Adeola Odeku St"))
+        assertEquals(1500.0, AddressService.calculateDeliveryFeeForLocation("Ikeja", "22 Allen Avenue"))
+        assertEquals(2000.0, AddressService.calculateDeliveryFeeForLocation("Ajah", "Sangotedo Road"))
+
+        val snapshot = AddressService.formatAddressSnapshot(
+            label = "Home",
+            streetAddress = "14 Adeola Odeku Street",
+            city = "Victoria Island",
+            state = "Lagos",
+            landmark = "Beside Mega Plaza",
+            deliveryInstructions = "Call at the gate"
+        )
+        assertContains(snapshot, "[Home] 14 Adeola Odeku Street, Victoria Island")
+        assertContains(snapshot, "Landmark: Beside Mega Plaza")
     }
 }

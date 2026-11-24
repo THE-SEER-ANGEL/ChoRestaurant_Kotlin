@@ -11,9 +11,12 @@ import com.chillrestaurant.backend.plugins.UnauthorizedException
 import com.chillrestaurant.backend.plugins.configureSecurity
 import com.chillrestaurant.backend.routes.authRoutes
 import com.chillrestaurant.backend.routes.cartRoutes
+import com.chillrestaurant.backend.routes.checkoutRoutes
 import com.chillrestaurant.backend.routes.menuRoutes
+import com.chillrestaurant.backend.services.AddressService
 import com.chillrestaurant.backend.services.AuthService
 import com.chillrestaurant.backend.services.CartService
+import com.chillrestaurant.backend.services.CheckoutService
 import com.chillrestaurant.backend.services.MenuService
 import io.ktor.http.*
 import io.ktor.serialization.kotlinx.json.*
@@ -57,6 +60,8 @@ fun Application.module(config: AppConfig = AppConfig.load()) {
     val authService = AuthService(jwtManager)
     val menuService = MenuService()
     val cartService = CartService()
+    val addressService = AddressService()
+    val checkoutService = CheckoutService()
 
     // 3. Configure JWT Authentication Plugin
     configureSecurity(jwtManager)
@@ -179,5 +184,8 @@ fun Application.module(config: AppConfig = AppConfig.load()) {
 
         // Phase 6: Shopping Cart & Server-Side Pricing Calculations
         cartRoutes(cartService)
+
+        // Phase 7: Delivery Addresses & Checkout Order Creation
+        checkoutRoutes(addressService, checkoutService)
     }
 }
