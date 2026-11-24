@@ -176,3 +176,54 @@ Toggles whether a food item is available (`true`) or sold out (`false`).
 - **Error Responses**:
   - `401 Unauthorized`: Missing or invalid token.
   - `403 Forbidden`: Authenticated user is not `STAFF` or `ADMIN`.
+
+---
+
+## 4. Shopping Cart & Promo Validation (`/api/v1/cart`)
+
+All cart endpoints require `Authorization: Bearer <jwt_token>` and return the full server-calculated `CartDto`.
+
+### 4.1 `GET /api/v1/cart`
+Fetches the customer's active shopping cart with line items, subtotal, promo discount, delivery fee, and final total.
+
+### 4.2 `POST /api/v1/cart/items`
+Adds a food item to the cart (or increments its quantity if already present).
+
+- **Request Body**:
+  ```json
+  {
+    "foodItemId": 1,
+    "quantity": 2,
+    "specialInstructions": "Extra peri-peri glaze on the side"
+  }
+  ```
+
+### 4.3 `PUT /api/v1/cart/items/{foodItemId}`
+Updates the quantity or special instructions for an item in the cart. Setting `quantity <= 0` removes the item.
+
+- **Request Body**:
+  ```json
+  {
+    "quantity": 3,
+    "specialInstructions": "Extra crispy wedges"
+  }
+  ```
+
+### 4.4 `DELETE /api/v1/cart/items/{foodItemId}`
+Removes a specific food item from the cart.
+
+### 4.5 `DELETE /api/v1/cart`
+Clears all items and any applied promo code from the cart.
+
+### 4.6 `POST /api/v1/cart/promo`
+Validates and applies a promotional discount code (such as `CHILL20`) to the cart.
+
+- **Request Body**:
+  ```json
+  {
+    "code": "CHILL20"
+  }
+  ```
+
+### 4.7 `DELETE /api/v1/cart/promo`
+Removes the currently applied promotional code from the cart.

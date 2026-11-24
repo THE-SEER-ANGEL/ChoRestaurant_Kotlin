@@ -1,6 +1,9 @@
 package com.chillrestaurant.app.data.api
 
+import com.chillrestaurant.app.data.model.AddToCartRequest
+import com.chillrestaurant.app.data.model.ApplyPromoCodeRequest
 import com.chillrestaurant.app.data.model.AuthResponse
+import com.chillrestaurant.app.data.model.CartDto
 import com.chillrestaurant.app.data.model.CategoryDto
 import com.chillrestaurant.app.data.model.FoodItemDto
 import com.chillrestaurant.app.data.model.LoginRequest
@@ -8,9 +11,11 @@ import com.chillrestaurant.app.data.model.MenuHomeFeedDto
 import com.chillrestaurant.app.data.model.MessageResponse
 import com.chillrestaurant.app.data.model.RegisterRequest
 import com.chillrestaurant.app.data.model.UpdateAvailabilityRequest
+import com.chillrestaurant.app.data.model.UpdateCartItemRequest
 import com.chillrestaurant.app.data.model.UpdateProfileRequest
 import com.chillrestaurant.app.data.model.UserDto
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.PATCH
 import retrofit2.http.POST
@@ -66,4 +71,29 @@ interface ChillApiService {
         @Path("id") id: Long,
         @Body request: UpdateAvailabilityRequest
     ): FoodItemDto
+
+    // --- Phase 6: Shopping Cart & Promo Codes ---
+    @GET("v1/cart")
+    suspend fun getCart(): CartDto
+
+    @POST("v1/cart/items")
+    suspend fun addCartItem(@Body request: AddToCartRequest): CartDto
+
+    @PUT("v1/cart/items/{foodItemId}")
+    suspend fun updateCartItem(
+        @Path("foodItemId") foodItemId: Long,
+        @Body request: UpdateCartItemRequest
+    ): CartDto
+
+    @DELETE("v1/cart/items/{foodItemId}")
+    suspend fun removeCartItem(@Path("foodItemId") foodItemId: Long): CartDto
+
+    @DELETE("v1/cart")
+    suspend fun clearCart(): CartDto
+
+    @POST("v1/cart/promo")
+    suspend fun applyPromoCode(@Body request: ApplyPromoCodeRequest): CartDto
+
+    @DELETE("v1/cart/promo")
+    suspend fun removePromoCode(): CartDto
 }

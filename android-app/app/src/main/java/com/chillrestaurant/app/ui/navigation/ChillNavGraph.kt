@@ -17,9 +17,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -37,6 +35,8 @@ import com.chillrestaurant.app.ui.components.ChillEmptyStateView
 import com.chillrestaurant.app.ui.components.OrderStatusBadge
 import com.chillrestaurant.app.ui.screens.auth.AccountPortalScreen
 import com.chillrestaurant.app.ui.screens.auth.AuthViewModel
+import com.chillrestaurant.app.ui.screens.cart.CartScreen
+import com.chillrestaurant.app.ui.screens.cart.CartViewModel
 import com.chillrestaurant.app.ui.screens.home.HomeScreen
 import com.chillrestaurant.app.ui.screens.menu.MenuCatalogScreen
 import com.chillrestaurant.app.ui.screens.menu.MenuViewModel
@@ -47,8 +47,9 @@ import com.chillrestaurant.app.ui.screens.menu.MenuViewModel
  * Connects:
  * - HomeScreen (Phases 3 & 5)
  * - MenuCatalogScreen & FoodDetailScreen (Phase 5)
+ * - CartScreen & CartViewModel (Phase 6)
  * - AccountPortalScreen / AuthViewModel (Phase 4)
- * - Upcoming destinations for Cart (Phase 6) and Orders (Phase 9)
+ * - Upcoming destinations for Checkout (Phase 7) and Orders (Phase 9)
  */
 @Composable
 fun ChillNavGraph(modifier: Modifier = Modifier) {
@@ -72,11 +73,18 @@ fun ChillNavGraph(modifier: Modifier = Modifier) {
     )
     val menuUiState by menuViewModel.uiState.collectAsStateWithLifecycle()
 
+    val cartViewModel: CartViewModel = viewModel(
+        factory = CartViewModel.provideFactory(
+            apiService = appContainer.apiService,
+            sessionDataStore = appContainer.sessionDataStore
+        )
+    )
+    val cartUiState by cartViewModel.uiState.collectAsStateWithLifecycle()
+    val totalCartItems = cartUiState.cart.totalItemsCount
+
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route ?: ChillBottomTab.HOME.route
-
-    var previewCartCount by remember { mutableIntStateOf(0) }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -105,14 +113,14 @@ fun ChillNavGraph(modifier: Modifier = Modifier) {
                             }
                         },
                         icon = {
-                            if (tab == ChillBottomTab.CART && previewCartCount > 0) {
+                            if (tab == ChillBottomTab.CART && totalCartItems > 0) {
                                 BadgedBox(
                                     badge = {
                                         Badge(
                                             containerColor = MaterialTheme.colorScheme.primary,
                                             contentColor = MaterialTheme.colorScheme.onPrimary
                                         ) {
-                                            Text(text = previewCartCount.toString())
+                                            Text(text = totalCartItems.toString())
                                         }
                                     }
                                 ) {
@@ -160,8 +168,8 @@ fun ChillNavGraph(modifier: Modifier = Modifier) {
                         menuViewModel.openFoodDetails(foodId)
                         navController.navigate(ChillBottomTab.MENU.route)
                     },
-                    onAddItemToCart = {
-                        previewCartCount += 1
+                    onAddItemToCart = { foodItem ->
+                        cartViewModel.addItemToCart(food = foodItem, quantity = 1)
                     }
                 )
             }
@@ -180,20 +188,33 @@ fun ChillNavGraph(modifier: Modifier = Modifier) {
                     onCloseFoodDetails = menuViewModel::closeFoodDetails,
                     onUpdateDetailQuantity = menuViewModel::updateDetailQuantity,
                     onSpecialInstructionsChange = menuViewModel::onSpecialInstructionsChange,
-                    onAddToCart = { _, qty, _ ->
-                        previewCartCount += qty
+                    onAddToCart = { foodItem, qty, notes ->
+                        cartViewModel.addItemToCart(
+                            food = foodItem,
+                            quantity = qty,
+                            specialInstructions = notes
+                        )
                     },
                     onToggleAvailability = menuViewModel::toggleFoodItemAvailability
                 )
             }
 
             composable(ChillBottomTab.CART.route) {
-                ChillEmptyStateView(
-                    title = if (previewCartCount == 0) "Your Cart is Empty" else "$previewCartCount Item(s) in Preview Cart",
-                    subtitle = "Cart quantity controls, promo code validation, and checkout calculations arrive in Phases 6 & 7.",
-                    actionText = "Browse Meals",
-                    onActionClick = { navController.navigate(ChillBottomTab.MENU.route) },
-                    modifier = Modifier.fillMaxSize()
+                CartScreen(
+                    uiState = cartUiState,
+                    onUpdateQuantity = cartViewModel::updateItemQuantity,
+                    onRemoveItem = cartViewModel::removeItem,
+                    onClearCart = cartViewModel::clearCart,
+                    onPromoInputChange = cartViewModel::onPromoCodeInputChange,
+                    onApplyPromoCode = cartViewModel::applyPromoCode,
+                    onRemovePromoCode = cartViewModel::removePromoCode,
+                    onBrowseMenuClick = {
+                        navController.navigate(ChillBottomTab.MENU.route)
+                    },
+                    onProceedToCheckoutClick = {
+                        // Connects directly to Phase 7 Checkout screen next
+                        navController.navigate(ChillBottomTab.ORDERS.route)
+                    }
                 )
             }
 
@@ -208,8 +229,8 @@ fun ChillNavGraph(modifier: Modifier = Modifier) {
                     OrderStatusBadge(status = "PREPARING")
                     Spacer(modifier = Modifier.height(12.dp))
                     ChillEmptyStateView(
-                        title = "Orders & Live Tracking (Phases 9 & 10)",
-                        subtitle = "Order history, status timelines, and live rider delivery tracking will appear here.",
+                        title = "Checkout & Orders (Phases 7–9)",
+                        subtitle = "Next up in Phase 7: Delivery address selection, delivery fee rules, promo snapshot, and placing an order.",
                         icon = ChillBottomTab.ORDERS.icon
                     )
                 }
