@@ -283,7 +283,7 @@ class CheckoutService {
                 row[paymentMethod] = request.paymentMethod.name
                 row[status] = PaymentTransactionStatus.PENDING.name
                 row[amount] = BigDecimal.valueOf(totalAmount)
-                row[currency] = "NGN"
+                row[currency] = "GHS"
                 row[transactionReference] = paymentReference
                 row[createdAt] = now
                 row[updatedAt] = now
@@ -293,7 +293,7 @@ class CheckoutService {
             DeliveriesTable.insert { row ->
                 row[orderId] = newOrderId
                 row[status] = DeliveryStatus.PENDING_ASSIGNMENT.name
-                row[pickupAddress] = "Chill Restaurant Flagship Kitchen, Victoria Island, Lagos"
+                row[pickupAddress] = "Chill Restaurant Flagship Kitchen, East Legon, Accra"
                 row[destinationAddress] = addressSnapshot
                 row[destinationLatitude] = addressRow[AddressesTable.latitude]
                 row[destinationLongitude] = addressRow[AddressesTable.longitude]
@@ -309,7 +309,7 @@ class CheckoutService {
                 row[orderId] = newOrderId
                 row[type] = NotificationType.ORDER_RECEIVED.name
                 row[title] = "Order $orderNumber Received"
-                row[message] = "We've received your Chill Restaurant order totaling ₦%,.0f.".format(totalAmount)
+                row[message] = "We've received your Chill Restaurant order totaling GH₵%,.2f.".format(totalAmount)
                 row[isRead] = false
                 row[createdAt] = now
             }

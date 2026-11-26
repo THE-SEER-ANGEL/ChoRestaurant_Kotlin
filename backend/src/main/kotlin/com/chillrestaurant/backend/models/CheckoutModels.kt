@@ -21,7 +21,7 @@ data class AddressDto(
     val latitude: Double? = null,
     val longitude: Double? = null,
     val isDefault: Boolean = false,
-    val estimatedDeliveryFee: Double = 1200.0
+    val estimatedDeliveryFee: Double = 15.0
 )
 
 /**

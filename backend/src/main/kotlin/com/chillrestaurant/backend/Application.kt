@@ -14,6 +14,7 @@ import com.chillrestaurant.backend.routes.cartRoutes
 import com.chillrestaurant.backend.routes.checkoutRoutes
 import com.chillrestaurant.backend.routes.menuRoutes
 import com.chillrestaurant.backend.routes.paymentRoutes
+import com.chillrestaurant.backend.routes.webConsoleRoute
 import com.chillrestaurant.backend.services.AddressService
 import com.chillrestaurant.backend.services.AuthService
 import com.chillrestaurant.backend.services.CartService
@@ -166,6 +167,9 @@ fun Application.module(config: AppConfig = AppConfig.load()) {
 
     // 8. Register API Routes
     routing {
+        // Live Interactive Web Console served directly by Ktor at http://localhost:8080/
+        webConsoleRoute()
+
         get("/api/health") {
             call.respond(
                 HttpStatusCode.OK,

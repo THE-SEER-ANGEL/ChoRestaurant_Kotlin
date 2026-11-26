@@ -373,7 +373,7 @@ private fun PromoCodeSectionCard(
                     value = uiState.promoCodeInput,
                     onValueChange = onPromoInputChange,
                     label = "Enter Promo Code",
-                    placeholder = "e.g., CHILL20 or WELCOME1000",
+                    placeholder = "e.g., CHILL20 or WELCOME10",
                     errorMessage = uiState.errorMessage,
                     trailingIcon = {
                         TextButton(
@@ -411,10 +411,10 @@ private fun PromoCodeSectionCard(
                     )
 
                     AssistChip(
-                        onClick = { onApplyPromoCode("WELCOME1000") },
+                        onClick = { onApplyPromoCode("WELCOME10") },
                         label = {
                             Text(
-                                text = "Tap: WELCOME1000 (-₦1,000)",
+                                text = "Tap: WELCOME10 (-GH₵10.00)",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold
                             )

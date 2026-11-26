@@ -261,7 +261,7 @@ CREATE TABLE payments (
     status VARCHAR(25) NOT NULL DEFAULT 'PENDING'
         CHECK (status IN ('PENDING', 'SUCCESS', 'FAILED', 'REFUNDED')),
     amount NUMERIC(12, 2) NOT NULL CHECK (amount >= 0),
-    currency VARCHAR(10) NOT NULL DEFAULT 'NGN',
+    currency VARCHAR(10) NOT NULL DEFAULT 'GHS',
     transaction_reference VARCHAR(120) NOT NULL UNIQUE,
     provider_reference VARCHAR(120),
     provider_response_json TEXT,

@@ -35,10 +35,10 @@ data class CartItemDto(
     val specialInstructions: String? = null
 ) {
     val formattedUnitPrice: String
-        get() = "₦%,.0f".format(unitPrice)
+        get() = "GH₵%,.2f".format(unitPrice)
 
     val formattedLineTotal: String
-        get() = "₦%,.0f".format(lineTotal)
+        get() = "GH₵%,.2f".format(lineTotal)
 }
 
 @Serializable
@@ -53,7 +53,7 @@ data class AppliedPromoDto(
     val discountAmount: Double
 ) {
     val formattedDiscount: String
-        get() = "-₦%,.0f".format(discountAmount)
+        get() = "-GH₵%,.2f".format(discountAmount)
 }
 
 @Serializable
@@ -69,14 +69,14 @@ data class CartDto(
     val appliedPromo: AppliedPromoDto? = null
 ) {
     val formattedSubtotal: String
-        get() = "₦%,.0f".format(subtotalAmount)
+        get() = "GH₵%,.2f".format(subtotalAmount)
 
     val formattedDiscount: String
-        get() = "-₦%,.0f".format(discountAmount)
+        get() = "-GH₵%,.2f".format(discountAmount)
 
     val formattedDeliveryFee: String
-        get() = "₦%,.0f".format(estimatedDeliveryFee)
+        get() = "GH₵%,.2f".format(estimatedDeliveryFee)
 
     val formattedTotal: String
-        get() = "₦%,.0f".format(totalAmount)
+        get() = "GH₵%,.2f".format(totalAmount)
 }

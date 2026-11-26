@@ -40,7 +40,7 @@ data class FoodItemDto(
     val reviewCount: Int = 0
 ) {
     val formattedPrice: String
-        get() = "₦%,.0f".format(price)
+        get() = "GH₵%,.2f".format(price)
 }
 
 @Serializable
@@ -68,8 +68,7 @@ data class UpdateAvailabilityRequest(
 )
 
 /**
- * Fallback catalog matching `database/seed/seed_sample_data.sql` so the Android app
- * remains 100% browsable and testable even when the local PostgreSQL server is offline.
+ * Fallback catalog in Ghana Cedis (GH₵ / GHS) matching `database/seed/seed_sample_data.sql`.
  */
 object SampleMenuCatalog {
     val categories = listOf(
@@ -90,7 +89,7 @@ object SampleMenuCatalog {
             slug = "smoky-peri-peri-half-chicken",
             description = "Flame-grilled half chicken marinated for 24 hours in our house herb & peri-peri glaze, served with seasoned potato wedges and charred lemon.",
             imageUrl = "https://images.unsplash.com/photo-1598515214211-89d3c73ae83b?auto=format&fit=crop&w=900&q=80",
-            price = 8500.0,
+            price = 85.00,
             estimatedPrepMinutes = 25,
             isAvailable = true,
             isFeatured = true,
@@ -108,7 +107,7 @@ object SampleMenuCatalog {
             slug = "double-smash-truffle-burger",
             description = "Two seared prime beef patties, aged cheddar, caramelized onions, crispy shallots, and black truffle aioli on a warm toasted brioche bun.",
             imageUrl = "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=900&q=80",
-            price = 7200.0,
+            price = 72.00,
             estimatedPrepMinutes = 18,
             isAvailable = true,
             isFeatured = true,
@@ -124,9 +123,9 @@ object SampleMenuCatalog {
             categorySlug = "rice-and-bowls",
             name = "Firewood Jollof & Grilled Prawns Bowl",
             slug = "firewood-jollof-grilled-prawns-bowl",
-            description = "Classic smoky party jollof rice topped with garlic-butter tiger prawns, sweet fried plantain, and crunchy house slaw.",
+            description = "Classic smoky Ghanaian jollof rice topped with garlic-butter tiger prawns, spiced kelewele plantain, and crunchy house slaw.",
             imageUrl = "https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=900&q=80",
-            price = 9800.0,
+            price = 98.00,
             estimatedPrepMinutes = 22,
             isAvailable = true,
             isFeatured = true,
@@ -144,7 +143,7 @@ object SampleMenuCatalog {
             slug = "passionfruit-mint-cooler",
             description = "Freshly pressed passionfruit juice infused with muddled garden mint, lime zest, and sparkling water over crushed ice.",
             imageUrl = "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=900&q=80",
-            price = 2800.0,
+            price = 28.00,
             estimatedPrepMinutes = 8,
             isAvailable = true,
             isFeatured = false,
@@ -162,7 +161,7 @@ object SampleMenuCatalog {
             slug = "honey-bourbon-glazed-short-ribs",
             description = "Slow-braised and char-finished beef short ribs basted in smoky honey glaze with charred sweet corn and herb butter.",
             imageUrl = "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=900&q=80",
-            price = 12500.0,
+            price = 125.00,
             estimatedPrepMinutes = 30,
             isAvailable = true,
             isFeatured = false,
@@ -180,7 +179,7 @@ object SampleMenuCatalog {
             slug = "belgian-dark-chocolate-lava-cake",
             description = "Warm molten dark chocolate cake with a liquid ganache center, topped with Madagascar vanilla bean gelato.",
             imageUrl = "https://images.unsplash.com/photo-1606313564200-e75d5e30476c?auto=format&fit=crop&w=900&q=80",
-            price = 4500.0,
+            price = 45.00,
             estimatedPrepMinutes = 15,
             isAvailable = true,
             isFeatured = false,
@@ -194,7 +193,7 @@ object SampleMenuCatalog {
     val defaultCampaign = ActiveCampaignBannerDto(
         id = 1L,
         title = "20% OFF Signature Grills",
-        description = "Flame-grilled platters & jollof bowls delivered hot to your door.",
+        description = "Flame-grilled platters & jollof bowls delivered hot across Accra.",
         discountType = DiscountType.PERCENTAGE,
         discountValue = 20.0,
         promoCode = "CHILL20"

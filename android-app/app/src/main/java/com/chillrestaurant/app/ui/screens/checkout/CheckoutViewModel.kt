@@ -35,28 +35,28 @@ private val defaultSampleAddresses = listOf(
     AddressDto(
         id = 1L,
         label = "Home",
-        recipientName = "Ada Okafor",
-        recipientPhone = "+234 803 111 2233",
-        streetAddress = "14 Adeola Odeku Street",
-        city = "Victoria Island",
-        state = "Lagos",
-        landmark = "Opposite Mega Plaza",
+        recipientName = "Kwame Mensah",
+        recipientPhone = "+233 24 111 2233",
+        streetAddress = "14 Lagos Avenue",
+        city = "East Legon",
+        state = "Greater Accra",
+        landmark = "Opposite A&C Mall",
         deliveryInstructions = "Ring the security intercom at Gate B",
         isDefault = true,
-        estimatedDeliveryFee = 1200.0
+        estimatedDeliveryFee = 15.0
     ),
     AddressDto(
         id = 2L,
         label = "Office",
-        recipientName = "Ada Okafor",
-        recipientPhone = "+234 803 111 2233",
-        streetAddress = "22 Allen Avenue",
-        city = "Ikeja",
-        state = "Lagos",
-        landmark = "Beside First Bank Building",
-        deliveryInstructions = "Leave at 3rd floor reception",
+        recipientName = "Kwame Mensah",
+        recipientPhone = "+233 24 111 2233",
+        streetAddress = "22 Spintex Road",
+        city = "Spintex",
+        state = "Greater Accra",
+        landmark = "Beside Ecobank Spintex Branch",
+        deliveryInstructions = "Leave at 2nd floor reception",
         isDefault = false,
-        estimatedDeliveryFee = 1500.0
+        estimatedDeliveryFee = 20.0
     )
 )
 
@@ -68,7 +68,7 @@ data class CheckoutUiState(
     val newRecipientName: String = "",
     val newRecipientPhone: String = "",
     val newStreetAddress: String = "",
-    val newCity: String = "Victoria Island",
+    val newCity: String = "East Legon",
     val newLandmark: String = "",
     val newDeliveryInstructions: String = "",
     val selectedPaymentMethod: PaymentMethod = PaymentMethod.PAYSTACK,
@@ -428,15 +428,15 @@ class CheckoutViewModel(
             }
 
             val ref = order.paymentReference ?: "PAY-${order.orderNumber}"
-            val amountKobo = (order.totalAmount * 100).toLong()
+            val amountPesewas = (order.totalAmount * 100).toLong()
             val simulatedSession = InitializePaymentResponse(
                 paymentId = order.id,
                 orderId = order.id,
                 orderNumber = order.orderNumber,
                 transactionReference = ref,
-                amountNgn = order.totalAmount,
-                amountKobo = amountKobo,
-                currency = "NGN",
+                amountGhs = order.totalAmount,
+                amountPesewas = amountPesewas,
+                currency = "GHS",
                 authorizationUrl = "https://checkout.paystack.com/ACCESS_DEV_$ref",
                 accessCode = "ACCESS_DEV_$ref",
                 isSimulatedTestMode = true
@@ -446,7 +446,7 @@ class CheckoutViewModel(
                 it.copy(
                     isPaymentLoading = false,
                     activePaystackSession = simulatedSession,
-                    paymentStatusMessage = "Paystack Sandbox initialized (${amountKobo} kobo). Click Verify Payment below to run backend verification."
+                    paymentStatusMessage = "Paystack Sandbox initialized (${amountPesewas} Pesewas). Click Verify Payment below to run backend verification."
                 )
             }
         }
@@ -488,7 +488,7 @@ class CheckoutViewModel(
                 paymentMethod = PaymentMethod.PAYSTACK,
                 status = PaymentTransactionStatus.SUCCESS,
                 amount = order.totalAmount,
-                currency = "NGN",
+                currency = "GHS",
                 transactionReference = reference,
                 providerReference = "PSK-VERIFIED-$reference",
                 verifiedAt = nowIso,
@@ -528,9 +528,9 @@ class CheckoutViewModel(
     private fun calculateZoneFee(city: String, streetAddress: String): Double {
         val combined = "$city $streetAddress".lowercase()
         return when {
-            listOf("victoria island", "vi", "ikoyi", "lekki phase 1", "oniru").any { combined.contains(it) } -> 1200.0
-            listOf("ikeja", "yaba", "surulere", "maryland", "gbagada", "lekki").any { combined.contains(it) } -> 1500.0
-            else -> 2000.0
+            listOf("east legon", "osu", "cantonments", "airport", "labone", "ridge").any { combined.contains(it) } -> 15.0
+            listOf("spintex", "madina", "adenta", "achimota", "dansoman", "dzorwulu", "tesano").any { combined.contains(it) } -> 20.0
+            else -> 25.0
         }
     }
 

@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chill Restaurant — Live Ktor Server &amp; SQL Database Client</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-[#FFFDF9] text-[#1F1A17] antialiased min-h-screen">
+  <!-- Top Bar -->
+  <header class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-[#E8DFD7] px-6 py-3.5">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-[#D84315] text-white flex items-center justify-center font-extrabold text-lg shadow">C</div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg font-extrabold">Chill Restaurant — Live Ktor Server</h1>
+            <span id="dbStatusBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-green-100 text-green-800">Checking /api/health...</span>
+          </div>
+          <p class="text-xs text-[#5C534E]">Connected live to Kotlin/Ktor REST API &amp; Exposed SQL Database on <code>http://localhost:8080</code></p>
+        </div>
+      </div>
+
+      <!-- Auth Status & One-Click Real Server Login -->
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="currentUserBadge" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#F5EFE8] text-[#1F1A17]">Not Signed In</span>
+        <button onclick="loginTestAccount('customer@chillrestaurant.com')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#D84315] text-white hover:opacity-90">
+          Login Customer
+        </button>
+        <button onclick="loginTestAccount('staff@chillrestaurant.com')" class="px-3 py-1.5 rounded-xl text-xs font-bold border border-[#D84315] text-[#D84315] hover:bg-[#FFDBD0]/40">
+          Login Staff
+        </button>
+        <button onclick="loginTestAccount('rider@chillrestaurant.com')" class="px-3 py-1.5 rounded-xl text-xs font-bold border border-[#D84315] text-[#D84315] hover:bg-[#FFDBD0]/40">
+          Login Rider
+        </button>
+        <button onclick="loginTestAccount('admin@chillrestaurant.com')" class="px-3 py-1.5 rounded-xl text-xs font-bold border border-[#D84315] text-[#D84315] hover:bg-[#FFDBD0]/40">
+          Login Admin
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <!-- Left 7 Columns: Live Menu, Registration/Auth, and Orders -->
+    <div class="lg:col-span-7 space-y-6">
+      <!-- Navigation Tabs -->
+      <div class="flex flex-wrap gap-2 border-b border-[#E8DFD7] pb-3">
+        <button onclick="switchSection('menu')" id="tabBtn-menu" class="px-4 py-2 rounded-xl text-xs font-bold bg-[#D84315] text-white">
+          1. Live Menu &amp; Filters (/api/v1/menu)
+        </button>
+        <button onclick="switchSection('checkout')" id="tabBtn-checkout" class="px-4 py-2 rounded-xl text-xs font-bold bg-[#F5EFE8] text-[#1F1A17]">
+          2. Addresses &amp; Checkout (/api/v1/checkout)
+        </button>
+        <button onclick="switchSection('orders')" id="tabBtn-orders" class="px-4 py-2 rounded-xl text-xs font-bold bg-[#F5EFE8] text-[#1F1A17]">
+          3. Placed Orders &amp; Paystack Verify (/api/v1/payments)
+        </button>
+        <button onclick="switchSection('auth')" id="tabBtn-auth" class="px-4 py-2 rounded-xl text-xs font-bold bg-[#F5EFE8] text-[#1F1A17]">
+          4. Register / Custom Login (/api/v1/auth)
+        </button>
+      </div>
+
+      <!-- SECTION 1: LIVE MENU -->
+      <section id="section-menu" class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <input id="searchInput" type="text" oninput="loadMenuItems()" placeholder="Search live SQL menu (chicken, burger, jollof...)"
+            class="flex-1 min-w-[220px] px-4 py-2.5 rounded-full border border-[#D8CEC5] bg-white text-xs focus:outline-none focus:border-[#D84315]" />
+          <label class="flex items-center gap-1.5 text-xs font-semibold cursor-pointer">
+            <input id="availOnlyCheckbox" type="checkbox" onchange="loadMenuItems()" class="accent-[#D84315]" />
+            In Stock Only
+          </label>
+          <label class="flex items-center gap-1.5 text-xs font-semibold cursor-pointer">
+            <input id="fastPrepCheckbox" type="checkbox" onchange="loadMenuItems()" class="accent-[#D84315]" />
+            Fast Prep (&le; 20m)
+          </label>
+        </div>
+
+        <div id="categoryChips" class="flex gap-2 overflow-x-auto pb-1"></div>
+
+        <div id="menuItemsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- SECTION 2: ADDRESSES & CHECKOUT -->
+      <section id="section-checkout" class="hidden space-y-5">
+        <div class="p-5 rounded-2xl bg-white border border-[#E8DFD7] shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-extrabold">1. Saved Delivery Addresses (GET /api/v1/addresses)</h2>
+            <button onclick="document.getElementById('newAddrForm').classList.toggle('hidden')" class="text-xs font-bold text-[#D84315]">
+              + New Address
+            </button>
+          </div>
+
+          <div id="newAddrForm" class="hidden p-3.5 rounded-xl bg-[#F5EFE8] space-y-2.5 text-xs">
+            <div class="font-bold">Create Address in SQL Database (POST /api/v1/addresses)</div>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="addrLabel" placeholder="Label (Home, Office)" value="Home" class="px-3 py-2 rounded-lg border bg-white" />
+              <input id="addrCity" placeholder="City (East Legon, Osu, Spintex, Tema)" value="East Legon" class="px-3 py-2 rounded-lg border bg-white" />
+              <input id="addrName" placeholder="Recipient Name" value="Ama Mensah" class="px-3 py-2 rounded-lg border bg-white" />
+              <input id="addrPhone" placeholder="Recipient Phone" value="+233244112233" class="px-3 py-2 rounded-lg border bg-white" />
+            </div>
+            <input id="addrStreet" placeholder="Street Address" value="19 Boundary Road" class="w-full px-3 py-2 rounded-lg border bg-white" />
+            <input id="addrLandmark" placeholder="Landmark" value="Near A&amp;C Mall" class="w-full px-3 py-2 rounded-lg border bg-white" />
+            <button onclick="createNewAddress()" class="px-4 py-2 rounded-xl font-bold bg-[#D84315] text-white">Save Address to Server</button>
+          </div>
+
+          <div id="addressesList" class="space-y-2"></div>
+        </div>
+
+        <div class="p-5 rounded-2xl bg-white border border-[#E8DFD7] shadow-sm space-y-3">
+          <h2 class="text-sm font-extrabold">2. Payment Method &amp; Order Placement (POST /api/v1/checkout/orders)</h2>
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <label class="p-3 rounded-xl border border-[#D8CEC5] flex items-center gap-2 cursor-pointer">
+              <input type="radio" name="payMethod" value="PAYSTACK" checked class="accent-[#D84315]" />
+              <div>
+                <div class="font-bold">Paystack Online</div>
+                <div class="text-[11px] text-[#5C534E]">Backend secret-key verification</div>
+              </div>
+            </label>
+            <label class="p-3 rounded-xl border border-[#D8CEC5] flex items-center gap-2 cursor-pointer">
+              <input type="radio" name="payMethod" value="CASH_ON_DELIVERY" class="accent-[#D84315]" />
+              <div>
+                <div class="font-bold">Cash / POS on Delivery</div>
+                <div class="text-[11px] text-[#5C534E]">Pay rider at your door</div>
+              </div>
+            </label>
+          </div>
+          <input id="orderNotesInput" placeholder="Customer delivery or kitchen notes (optional)..." class="w-full px-3.5 py-2 rounded-xl border border-[#D8CEC5] text-xs" />
+          <button onclick="placeOrderOnServer()" class="w-full py-3 rounded-2xl text-xs font-extrabold bg-[#D84315] text-white shadow hover:opacity-95">
+            Place Order on Ktor Server (Atomic SQL Transaction)
+          </button>
+        </div>
+      </section>
+
+      <!-- SECTION 3: ORDERS & PAYSTACK VERIFICATION -->
+      <section id="section-orders" class="hidden space-y-4">
+        <div class="p-5 rounded-2xl bg-white border border-[#E8DFD7] shadow-sm space-y-3">
+          <h2 class="text-sm font-extrabold">Active Order &amp; Paystack Backend Verification</h2>
+          <div id="ordersContainer" class="space-y-4 text-xs">
+            <div class="text-[#5C534E]">No order placed in this session yet. Add items to your cart and place an order in tab 2!</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 4: REGISTER & CUSTOM LOGIN -->
+      <section id="section-auth" class="hidden space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="p-5 rounded-2xl bg-white border border-[#E8DFD7] shadow-sm space-y-3 text-xs">
+            <h2 class="text-sm font-extrabold">Register New Customer (POST /api/v1/auth/register)</h2>
+            <input id="regName" placeholder="Full Name" class="w-full px-3 py-2 rounded-xl border" />
+            <input id="regEmail" placeholder="Email Address" class="w-full px-3 py-2 rounded-xl border" />
+            <input id="regPhone" placeholder="Phone (+234...)" class="w-full px-3 py-2 rounded-xl border" />
+            <input id="regPass" type="password" placeholder="Password (min 6 chars)" class="w-full px-3 py-2 rounded-xl border" />
+            <button onclick="registerCustomerOnServer()" class="w-full py-2.5 rounded-xl font-bold bg-[#D84315] text-white">
+              Create Customer Account (BCrypt + JWT)
+            </button>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-white border border-[#E8DFD7] shadow-sm space-y-3 text-xs">
+            <h2 class="text-sm font-extrabold">Sign In (POST /api/v1/auth/login)</h2>
+            <input id="loginEmail" value="customer@chillrestaurant.com" placeholder="Email" class="w-full px-3 py-2 rounded-xl border" />
+            <input id="loginPass" type="password" value="ChillPass123!" placeholder="Password" class="w-full px-3 py-2 rounded-xl border" />
+            <button onclick="loginCustomOnServer()" class="w-full py-2.5 rounded-xl font-bold bg-[#1F1A17] text-white">
+              Sign In &amp; Store JWT
+            </button>
+            <div class="text-[11px] text-[#5C534E]">
+              Seed accounts password: <code>ChillPass123!</code><br/>
+              &bull; <code>customer@chillrestaurant.com</code><br/>
+              &bull; <code>staff@chillrestaurant.com</code><br/>
+              &bull; <code>rider@chillrestaurant.com</code><br/>
+              &bull; <code>admin@chillrestaurant.com</code>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Right 5 Columns: Live Server Shopping Cart & Real HTTP Response Log -->
+    <div class="lg:col-span-5 space-y-5">
+      <!-- Live Server Cart -->
+      <div class="p-5 rounded-2xl bg-white border border-[#E8DFD7] shadow-sm space-y-3.5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-extrabold">Live Database Cart (GET /api/v1/cart)</h2>
+            <p class="text-[11px] text-[#5C534E]">All totals &amp; promo discounts calculated on Ktor server</p>
+          </div>
+          <button onclick="clearServerCart()" class="text-xs font-bold text-red-600 hover:underline">Clear Cart</button>
+        </div>
+
+        <div id="cartItemsContainer" class="space-y-2 text-xs"></div>
+
+        <!-- Promo Code Input -->
+        <div class="pt-2 border-t border-[#E8DFD7] space-y-2">
+          <div class="flex gap-2">
+            <input id="promoInput" placeholder="Promo code (CHILL20 or WELCOME10)" class="flex-1 px-3 py-1.5 rounded-xl border text-xs uppercase" />
+            <button onclick="applyPromoOnServer()" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#1F1A17] text-white">Apply</button>
+          </div>
+          <div class="flex gap-1.5">
+            <button onclick="document.getElementById('promoInput').value='CHILL20'; applyPromoOnServer();" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#FFDBD0] text-[#D84315]">
+              Apply CHILL20 (20% OFF)
+            </button>
+            <button onclick="document.getElementById('promoInput').value='WELCOME10'; applyPromoOnServer();" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#F5EFE8]">
+              Apply WELCOME10 (-GH&#8373;10.00)
+            </button>
+          </div>
+        </div>
+
+        <!-- Cart Totals Breakdown -->
+        <div id="cartTotalsBox" class="p-3.5 rounded-xl bg-[#F5EFE8] space-y-1 text-xs"></div>
+      </div>
+
+      <!-- Real HTTP Request/Response Inspector -->
+      <div class="p-5 rounded-2xl bg-[#1F1B18] text-[#F5EFE8] shadow-sm space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-[#FF8A65]">Live Ktor Server HTTP Log</span>
+          <span id="httpStatusBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-green-900 text-green-200">200 OK</span>
+        </div>
+        <div id="httpRouteLine" class="text-xs font-mono text-[#FBBF24]">GET /api/health</div>
+        <pre id="httpResponsePre" class="p-3 rounded-xl bg-[#14110F] text-[11px] font-mono overflow-x-auto max-h-72 text-green-300"></pre>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    let jwtToken = localStorage.getItem("chill_jwt") || null;
+    let currentUser = null;
+    let selectedCategorySlug = "all";
+    let selectedAddressId = null;
+    let placedOrders = [];
+    let latestPaystackSession = null;
+
+    function fmtNgn(n) {
+      return "GH\u20B5" + Number(n || 0).toLocaleString("en-GH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    async function apiCall(method, path, body = null) {
+      const headers = { "Content-Type": "application/json" };
+      if (jwtToken) headers["Authorization"] = "Bearer " + jwtToken;
+      const opts = { method, headers };
+      if (body !== null) opts.body = JSON.stringify(body);
+
+      const res = await fetch(path, opts);
+      const text = await res.text();
+      let data = null;
+      try { data = JSON.parse(text); } catch (_) { data = text; }
+
+      document.getElementById("httpRouteLine").textContent = method + " " + path;
+      const badge = document.getElementById("httpStatusBadge");
+      badge.textContent = res.status + " " + res.statusText;
+      badge.className = res.ok
+        ? "px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-green-900 text-green-200"
+        : "px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-red-900 text-red-200";
+      document.getElementById("httpResponsePre").textContent = JSON.stringify(data, null, 2);
+
+      if (!res.ok) {
+        throw new Error((data && data.message) ? data.message : ("HTTP " + res.status));
+      }
+      return data;
+    }
+
+    function switchSection(name) {
+      ["menu", "checkout", "orders", "auth"].forEach(s => {
+        document.getElementById("section-" + s).classList.toggle("hidden", s !== name);
+        const btn = document.getElementById("tabBtn-" + s);
+        btn.className = s === name
+          ? "px-4 py-2 rounded-xl text-xs font-bold bg-[#D84315] text-white"
+          : "px-4 py-2 rounded-xl text-xs font-bold bg-[#F5EFE8] text-[#1F1A17]";
+      });
+      if (name === "checkout") loadAddresses();
+    }
+
+    async function checkHealth() {
+      const h = await apiCall("GET", "/api/health");
+      document.getElementById("dbStatusBadge").textContent = h.databaseStatus;
+    }
+
+    async function loginTestAccount(email) {
+      try {
+        const res = await apiCall("POST", "/api/v1/auth/login", { email, password: "ChillPass123!" });
+        jwtToken = res.token;
+        currentUser = res.user;
+        localStorage.setItem("chill_jwt", jwtToken);
+        updateUserHeader();
+        await loadMenuItems();
+        await loadServerCart();
+        await loadAddresses();
+      } catch (e) {
+        alert("Login failed: " + e.message);
+      }
+    }
+
+    async function loginCustomOnServer() {
+      try {
+        const email = document.getElementById("loginEmail").value;
+        const password = document.getElementById("loginPass").value;
+        const res = await apiCall("POST", "/api/v1/auth/login", { email, password });
+        jwtToken = res.token;
+        currentUser = res.user;
+        localStorage.setItem("chill_jwt", jwtToken);
+        updateUserHeader();
+        await loadServerCart();
+        switchSection("menu");
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    async function registerCustomerOnServer() {
+      try {
+        const fullName = document.getElementById("regName").value;
+        const email = document.getElementById("regEmail").value;
+        const phone = document.getElementById("regPhone").value;
+        const password = document.getElementById("regPass").value;
+        const res = await apiCall("POST", "/api/v1/auth/register", { fullName, email, phone, password });
+        jwtToken = res.token;
+        currentUser = res.user;
+        localStorage.setItem("chill_jwt", jwtToken);
+        updateUserHeader();
+        await loadServerCart();
+        switchSection("menu");
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    function updateUserHeader() {
+      const el = document.getElementById("currentUserBadge");
+      if (currentUser) {
+        el.textContent = currentUser.fullName + " (" + currentUser.role + ")";
+        el.className = "px-3 py-1.5 rounded-xl text-xs font-bold bg-[#FFDBD0] text-[#D84315]";
+      } else {
+        el.textContent = "Not Signed In";
+      }
+    }
+
+    async function loadCategories() {
+      const cats = await apiCall("GET", "/api/v1/menu/categories");
+      const all = [{ slug: "all", name: "All Categories" }, ...cats];
+      document.getElementById("categoryChips").innerHTML = all.map(c => {
+        const active = selectedCategorySlug === c.slug;
+        return `<button onclick="selectedCategorySlug='${c.slug}'; loadCategories(); loadMenuItems();"
+          class="px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap ${active ? 'bg-[#D84315] text-white' : 'bg-[#F5EFE8] text-[#1F1A17]'}">
+          ${c.name}
+        </button>`;
+      }).join("");
+    }
+
+    async function loadMenuItems() {
+      const q = document.getElementById("searchInput").value.trim();
+      const avail = document.getElementById("availOnlyCheckbox").checked;
+      const fast = document.getElementById("fastPrepCheckbox").checked;
+
+      const params = new URLSearchParams();
+      if (selectedCategorySlug !== "all") params.set("categorySlug", selectedCategorySlug);
+      if (q) params.set("search", q);
+      if (avail) params.set("availableOnly", "true");
+      if (fast) params.set("maxPrepMinutes", "20");
+
+      const items = await apiCall("GET", "/api/v1/menu/items?" + params.toString());
+      const canToggleAvail = currentUser && (currentUser.role === "STAFF" || currentUser.role === "ADMIN");
+
+      document.getElementById("menuItemsGrid").innerHTML = items.map(item => `
+        <div class="rounded-2xl bg-white border border-[#E8DFD7] shadow-sm overflow-hidden flex flex-col justify-between">
+          <div>
+            <div class="h-36 bg-[#2D2622] relative">
+              ${item.imageUrl ? `<img src="${item.imageUrl}" alt="${item.name}" class="w-full h-full object-cover" />` : ""}
+              <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-black/70 text-white">
+                ★ ${item.averageRating} (${item.reviewCount})
+              </span>
+              <span class="absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-black/70 text-white">
+                ⏱ ${item.estimatedPrepMinutes} mins
+              </span>
+              <span class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold ${item.isAvailable ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">
+                ${item.isAvailable ? "Available" : "Sold Out"}
+              </span>
+            </div>
+            <div class="p-3.5 space-y-1">
+              <div class="text-[10px] font-bold uppercase text-[#D84315]">${item.categoryName}</div>
+              <div class="text-sm font-extrabold">${item.name}</div>
+              <p class="text-xs text-[#5C534E] line-clamp-2">${item.description}</p>
+            </div>
+          </div>
+          <div class="p-3.5 pt-0 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-base font-extrabold text-[#D84315]">${fmtNgn(item.price)}</span>
+              <button onclick="addItemToServerCart(${item.id})" ${!item.isAvailable ? "disabled" : ""}
+                class="px-3.5 py-1.5 rounded-full text-xs font-bold text-white bg-[#D84315] disabled:opacity-40">
+                + Add to Cart
+              </button>
+            </div>
+            ${canToggleAvail ? `
+              <button onclick="toggleItemAvailabilityOnServer(${item.id}, ${!item.isAvailable})"
+                class="w-full py-1.5 rounded-xl text-[11px] font-bold border border-[#D84315] text-[#D84315]">
+                ${currentUser.role}: Mark as ${item.isAvailable ? "Sold Out" : "Available"}
+              </button>
+            ` : ""}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function toggleItemAvailabilityOnServer(foodId, nextState) {
+      try {
+        await apiCall("PATCH", "/api/v1/menu/items/" + foodId + "/availability", { isAvailable: nextState });
+        await loadMenuItems();
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    async function loadServerCart() {
+      if (!jwtToken) return;
+      try {
+        const cart = await apiCall("GET", "/api/v1/cart");
+        renderCart(cart);
+      } catch (_) {}
+    }
+
+    async function addItemToServerCart(foodItemId) {
+      if (!jwtToken) {
+        await loginTestAccount("customer@chillrestaurant.com");
+      }
+      try {
+        const cart = await apiCall("POST", "/api/v1/cart/items", { foodItemId, quantity: 1 });
+        renderCart(cart);
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    async function updateServerCartQty(foodItemId, quantity) {
+      try {
+        const cart = await apiCall("PUT", "/api/v1/cart/items/" + foodItemId, { quantity });
+        renderCart(cart);
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    async function clearServerCart() {
+      try {
+        const cart = await apiCall("DELETE", "/api/v1/cart");
+        renderCart(cart);
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    async function applyPromoOnServer() {
+      const code = document.getElementById("promoInput").value.trim();
+      if (!code) return;
+      try {
+        const cart = await apiCall("POST", "/api/v1/cart/promo", { code });
+        renderCart(cart);
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    async function removePromoOnServer() {
+      try {
+        const cart = await apiCall("DELETE", "/api/v1/cart/promo");
+        renderCart(cart);
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    function renderCart(cart) {
+      const itemsEl = document.getElementById("cartItemsContainer");
+      if (!cart.items || cart.items.length === 0) {
+        itemsEl.innerHTML = `<div class="py-4 text-center text-[#5C534E]">Your server cart is empty. Click <strong>+ Add to Cart</strong> on any dish!</div>`;
+      } else {
+        itemsEl.innerHTML = cart.items.map(i => `
+          <div class="p-2.5 rounded-xl bg-[#FFFDF9] border border-[#E8DFD7] flex items-center justify-between gap-2">
+            <div>
+              <div class="font-bold">${i.foodName}</div>
+              <div class="text-[11px] text-[#5C534E]">${fmtNgn(i.unitPrice)} × ${i.quantity} = <strong class="text-[#D84315]">${fmtNgn(i.lineTotal)}</strong></div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="updateServerCartQty(${i.foodItemId}, ${i.quantity - 1})" class="w-6 h-6 rounded-full bg-[#F5EFE8] font-bold">−</button>
+              <span class="font-bold px-1">${i.quantity}</span>
+              <button onclick="updateServerCartQty(${i.foodItemId}, ${i.quantity + 1})" class="w-6 h-6 rounded-full bg-[#D84315] text-white font-bold">+</button>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      document.getElementById("cartTotalsBox").innerHTML = `
+        <div class="flex justify-between"><span>Subtotal (${cart.totalItemsCount} items)</span><span class="font-bold">${fmtNgn(cart.subtotalAmount)}</span></div>
+        ${cart.appliedPromo ? `
+          <div class="flex justify-between items-center text-green-700 font-bold">
+            <span>Promo (${cart.appliedPromo.code}) <button onclick="removePromoOnServer()" class="text-red-600 ml-1">[Remove]</button></span>
+            <span>-${fmtNgn(cart.discountAmount)}</span>
+          </div>
+        ` : ""}
+        <div class="flex justify-between"><span>Estimated Delivery Fee</span><span class="font-bold">${fmtNgn(cart.estimatedDeliveryFee)}</span></div>
+        <div class="border-t border-[#D8CEC5] pt-1.5 mt-1 flex justify-between text-sm font-extrabold">
+          <span>Server Total</span>
+          <span class="text-[#D84315]">${fmtNgn(cart.totalAmount)}</span>
+        </div>
+        ${cart.items && cart.items.length > 0 ? `
+          <button onclick="switchSection('checkout')" class="w-full mt-2 py-2.5 rounded-xl font-bold bg-[#D84315] text-white shadow">
+            Proceed to Checkout &rarr;
+          </button>
+        ` : ""}
+      `;
+    }
+
+    async function loadAddresses() {
+      if (!jwtToken) return;
+      const addrs = await apiCall("GET", "/api/v1/addresses");
+      if (addrs.length > 0 && !selectedAddressId) {
+        selectedAddressId = addrs[0].id;
+      }
+      document.getElementById("addressesList").innerHTML = addrs.map(a => {
+        const sel = a.id === selectedAddressId;
+        return `
+          <div onclick="selectedAddressId=${a.id}; loadAddresses();"
+            class="cursor-pointer p-3 rounded-xl border-2 text-xs flex items-center justify-between ${sel ? 'border-[#D84315] bg-[#FFDBD0]/30' : 'border-[#E8DFD7]'}">
+            <div>
+              <div class="font-bold">[${a.label}] ${a.recipientName} (${a.recipientPhone})</div>
+              <div class="text-[#5C534E]">${a.streetAddress}, ${a.city} ${a.landmark ? '• ' + a.landmark : ''}</div>
+            </div>
+            <div class="text-right">
+              <div class="font-extrabold text-[#D84315]">Fee: ${fmtNgn(a.estimatedDeliveryFee)}</div>
+              <div class="text-[10px]">${sel ? "✓ Selected" : "Tap to select"}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function createNewAddress() {
+      try {
+        const created = await apiCall("POST", "/api/v1/addresses", {
+          label: document.getElementById("addrLabel").value,
+          city: document.getElementById("addrCity").value,
+          recipientName: document.getElementById("addrName").value,
+          recipientPhone: document.getElementById("addrPhone").value,
+          streetAddress: document.getElementById("addrStreet").value,
+          landmark: document.getElementById("addrLandmark").value,
+          isDefault: true
+        });
+        selectedAddressId = created.id;
+        document.getElementById("newAddrForm").classList.add("hidden");
+        await loadAddresses();
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    async function placeOrderOnServer() {
+      if (!selectedAddressId) {
+        alert("Please select a delivery address first.");
+        return;
+      }
+      const payMethod = document.querySelector('input[name="payMethod"]:checked').value;
+      const notes = document.getElementById("orderNotesInput").value;
+      try {
+        const order = await apiCall("POST", "/api/v1/checkout/orders", {
+          deliveryAddressId: selectedAddressId,
+          paymentMethod: payMethod,
+          customerNotes: notes
+        });
+        placedOrders.unshift(order);
+        latestPaystackSession = null;
+        await loadServerCart();
+        renderPlacedOrders();
+        switchSection("orders");
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    async function initPaystackOnServer(orderId) {
+      try {
+        latestPaystackSession = await apiCall("POST", "/api/v1/payments/initialize", { orderId });
+        renderPlacedOrders();
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    async function verifyPaystackOnServer(reference, orderId) {
+      try {
+        const verifiedPayment = await apiCall("POST", "/api/v1/payments/verify", { transactionReference: reference });
+        placedOrders = placedOrders.map(o => {
+          if (o.id === orderId) {
+            return {
+              ...o,
+              paymentStatus: "PAID",
+              status: "CONFIRMED",
+              statusHistory: [...o.statusHistory, {
+                previousStatus: o.status,
+                newStatus: "CONFIRMED",
+                note: "Paystack payment verified by backend (Ref: " + verifiedPayment.transactionReference + ")"
+              }]
+            };
+          }
+          return o;
+        });
+        renderPlacedOrders();
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    function renderPlacedOrders() {
+      const container = document.getElementById("ordersContainer");
+      if (placedOrders.length === 0) return;
+
+      container.innerHTML = placedOrders.map(o => {
+        const isPaid = o.paymentStatus === "PAID";
+        const ref = (latestPaystackSession && latestPaystackSession.orderId === o.id)
+          ? latestPaystackSession.transactionReference
+          : (o.paymentReference || ("PAY-" + o.orderNumber));
+
+        return `
+          <div class="p-4 rounded-2xl border-2 ${isPaid ? 'border-green-600 bg-green-50/40' : 'border-[#D84315] bg-[#FFFDF9]'} space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="text-sm font-extrabold">${o.orderNumber}</span>
+                <span class="ml-2 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#FFDBD0] text-[#D84315]">STATUS: ${o.status}</span>
+                <span class="ml-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${isPaid ? 'bg-green-200 text-green-900' : 'bg-amber-100 text-amber-800'}">
+                  PAYMENT: ${o.paymentStatus}
+                </span>
+              </div>
+              <div class="text-base font-extrabold text-[#D84315]">${fmtNgn(o.totalAmount)}</div>
+            </div>
+
+            <div class="text-[11px] text-[#5C534E]">
+              <strong>Address Snapshot:</strong> ${o.deliveryAddressSnapshot}<br/>
+              <strong>Recipient Snapshot:</strong> ${o.recipientNameSnapshot} (${o.recipientPhoneSnapshot})
+            </div>
+
+            <div class="p-3 rounded-xl bg-white border border-[#E8DFD7] space-y-1">
+              <div class="font-bold text-[11px] uppercase text-[#5C534E]">OrderItems Price Snapshots</div>
+              ${o.items.map(i => `
+                <div class="flex justify-between">
+                  <span>${i.quantity}x ${i.foodNameSnapshot} (@ ${fmtNgn(i.unitPriceSnapshot)} snapshot)</span>
+                  <span class="font-bold">${fmtNgn(i.lineTotal)}</span>
+                </div>
+              `).join("")}
+              <div class="border-t pt-1 mt-1 flex justify-between text-[11px]">
+                <span>Subtotal: ${fmtNgn(o.subtotalAmount)} | Promo (${o.promoCodeSnapshot || 'None'}): -${fmtNgn(o.discountAmount)} | Delivery Fee Snapshot: ${fmtNgn(o.deliveryFeeSnapshot)}</span>
+              </div>
+            </div>
+
+            ${o.paymentMethod === "PAYSTACK" && !isPaid ? `
+              <div class="p-3 rounded-xl bg-[#F5EFE8] space-y-2">
+                <div class="font-bold">Phase 8: Two-Step Paystack Backend Verification</div>
+                <div class="flex flex-wrap gap-2">
+                  <button onclick="initPaystackOnServer(${o.id})" class="px-3.5 py-2 rounded-xl font-bold bg-[#D84315] text-white">
+                    1. POST /api/v1/payments/initialize
+                  </button>
+                  <button onclick="verifyPaystackOnServer('${ref}', ${o.id})" class="px-3.5 py-2 rounded-xl font-bold bg-green-700 text-white">
+                    2. POST /api/v1/payments/verify (Ref: ${ref})
+                  </button>
+                </div>
+                ${latestPaystackSession && latestPaystackSession.orderId === o.id ? `
+                  <div class="text-[11px] font-mono bg-white p-2 rounded-lg border">
+                    Access Code: <strong>${latestPaystackSession.accessCode}</strong> | Amount: <strong>${latestPaystackSession.amountPesewas} Pesewas (${latestPaystackSession.currency})</strong><br/>
+                    Auth URL: ${latestPaystackSession.authorizationUrl}
+                  </div>
+                ` : ""}
+              </div>
+            ` : ""}
+
+            <div class="text-[11px] space-y-0.5">
+              <div class="font-bold">OrderStatusHistory Table Entries:</div>
+              ${o.statusHistory.map(h => `<div>• <strong>${h.previousStatus || 'NEW'} &rarr; ${h.newStatus}</strong>: ${h.note || ''}</div>`).join("")}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    (async function init() {
+      await checkHealth();
+      await loadCategories();
+      await loginTestAccount("customer@chillrestaurant.com");
+    })();
+  </script>
+</body>
+</html>

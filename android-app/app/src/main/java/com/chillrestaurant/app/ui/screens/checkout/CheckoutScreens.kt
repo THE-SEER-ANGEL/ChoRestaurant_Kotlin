@@ -106,7 +106,7 @@ fun CheckoutScreen(
     val selectedAddress = uiState.selectedAddress
     val deliveryFee = selectedAddress?.estimatedDeliveryFee ?: cart.estimatedDeliveryFee
     val finalTotal = (cart.subtotalAmount - cart.discountAmount).coerceAtLeast(0.0) + deliveryFee
-    val formattedTotal = "₦%,.0f".format(finalTotal)
+    val formattedTotal = "GH₵%,.2f".format(finalTotal)
 
     Column(
         modifier = modifier
@@ -400,11 +400,11 @@ fun CheckoutScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "Zone Delivery Fee (${selectedAddress?.city ?: "Lagos"})",
+                        text = "Zone Delivery Fee (${selectedAddress?.city ?: "Accra"})",
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = "₦%,.0f".format(deliveryFee),
+                        text = "GH₵%,.2f".format(deliveryFee),
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -875,7 +875,7 @@ private fun PaystackVerificationCard(
             }
 
             Text(
-                text = "Transaction Ref: $reference • Amount: ${order.formattedTotal} (${(order.totalAmount * 100).toLong()} Kobo)",
+                text = "Transaction Ref: $reference • Amount: ${order.formattedTotal} (${(order.totalAmount * 100).toLong()} Pesewas)",
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.SemiBold
             )

@@ -12,9 +12,8 @@ data class InitializePaymentRequest(
 )
 
 /**
- * Response returned when the backend initializes a Paystack transaction.
- * Notice: Only the public `authorizationUrl`, `accessCode`, and `transactionReference`
- * are sent to the Android client — never the Paystack secret key.
+ * Response returned when the backend initializes a Paystack transaction in Ghana Cedis (GHS).
+ * Paystack amounts for GHS are transmitted in Pesewas (1 GHS = 100 Pesewas).
  */
 @Serializable
 data class InitializePaymentResponse(
@@ -22,9 +21,9 @@ data class InitializePaymentResponse(
     val orderId: Long,
     val orderNumber: String,
     val transactionReference: String,
-    val amountNgn: Double,
-    val amountKobo: Long,
-    val currency: String = "NGN",
+    val amountGhs: Double,
+    val amountPesewas: Long,
+    val currency: String = "GHS",
     val authorizationUrl: String,
     val accessCode: String,
     val isSimulatedTestMode: Boolean = false
@@ -32,8 +31,6 @@ data class InitializePaymentResponse(
 
 /**
  * Request payload for `POST /api/v1/payments/verify`.
- * The client only submits the `transactionReference`; the backend verifies the payment
- * directly with Paystack using `PAYSTACK_SECRET_KEY`.
  */
 @Serializable
 data class VerifyPaymentRequest(
@@ -52,7 +49,7 @@ data class PaymentDto(
     val paymentMethod: PaymentMethod,
     val status: PaymentTransactionStatus,
     val amount: Double,
-    val currency: String,
+    val currency: String = "GHS",
     val transactionReference: String,
     val providerReference: String? = null,
     val verifiedAt: String? = null,

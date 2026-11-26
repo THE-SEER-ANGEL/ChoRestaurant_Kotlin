@@ -22,15 +22,15 @@ data class InitializePaymentResponse(
     val orderId: Long,
     val orderNumber: String,
     val transactionReference: String,
-    val amountNgn: Double,
-    val amountKobo: Long,
-    val currency: String = "NGN",
+    val amountGhs: Double,
+    val amountPesewas: Long,
+    val currency: String = "GHS",
     val authorizationUrl: String,
     val accessCode: String,
     val isSimulatedTestMode: Boolean = false
 ) {
-    val formattedAmountNgn: String
-        get() = "₦%,.0f".format(amountNgn)
+    val formattedAmountGhs: String
+        get() = "GH₵%,.2f".format(amountGhs)
 }
 
 @Serializable
@@ -47,12 +47,12 @@ data class PaymentDto(
     val paymentMethod: PaymentMethod,
     val status: PaymentTransactionStatus,
     val amount: Double,
-    val currency: String = "NGN",
+    val currency: String = "GHS",
     val transactionReference: String,
     val providerReference: String? = null,
     val verifiedAt: String? = null,
     val createdAt: String
 ) {
     val formattedAmount: String
-        get() = "₦%,.0f".format(amount)
+        get() = "GH₵%,.2f".format(amount)
 }

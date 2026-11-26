@@ -13,7 +13,7 @@ application {
 }
 
 kotlin {
-    jvmToolchain(21)
+    jvmToolchain(17)
 }
 
 repositories {
@@ -49,6 +49,7 @@ dependencies {
 
     // PostgreSQL JDBC Driver, HikariCP Connection Pool, and Flyway Migrations
     implementation("org.postgresql:postgresql:$postgresVersion")
+    implementation("com.h2database:h2:2.3.232")
     implementation("com.zaxxer:HikariCP:$hikariVersion")
     implementation("org.flywaydb:flyway-core:$flywayVersion")
     implementation("org.flywaydb:flyway-database-postgresql:$flywayVersion")

@@ -299,7 +299,7 @@ fun FoodDetailScreen(
     onToggleAvailability: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val lineTotal = "₦%,.0f".format(item.price * quantity)
+    val lineTotal = "GH₵%,.2f".format(item.price * quantity)
 
     Column(
         modifier = modifier

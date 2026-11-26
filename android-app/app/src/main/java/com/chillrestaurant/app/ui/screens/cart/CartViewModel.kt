@@ -242,14 +242,14 @@ class CartViewModel(
                 }
             }
 
-            // Local mirror validation matching database/seed/seed_sample_data.sql
+            // Local mirror validation matching DatabaseFactory seed data (Ghana Cedis - GHS)
             val subtotal = currentCart.subtotalAmount
             val matchedPromo = when (codeToApply) {
                 "CHILL20" -> {
-                    if (subtotal < 5000.0) {
+                    if (subtotal < 50.0) {
                         _uiState.update {
                             it.copy(
-                                errorMessage = "CHILL20 requires a minimum subtotal of ₦5,000 (current: ${currentCart.formattedSubtotal})."
+                                errorMessage = "CHILL20 requires a minimum subtotal of GH₵50.00 (current: ${currentCart.formattedSubtotal})."
                             )
                         }
                         return@launch
@@ -257,37 +257,37 @@ class CartViewModel(
                     AppliedPromoDto(
                         promoCodeId = 1L,
                         code = "CHILL20",
-                        description = "20% OFF orders above ₦5,000 (up to ₦3,500 off)",
+                        description = "20% OFF orders above GH₵50.00 (up to GH₵35.00 off)",
                         discountType = DiscountType.PERCENTAGE,
                         discountValue = 20.0,
-                        minOrderAmount = 5000.0,
-                        maxDiscountAmount = 3500.0,
+                        minOrderAmount = 50.0,
+                        maxDiscountAmount = 35.0,
                         discountAmount = 0.0
                     )
                 }
-                "WELCOME1000" -> {
-                    if (subtotal < 4000.0) {
+                "WELCOME10" -> {
+                    if (subtotal < 40.0) {
                         _uiState.update {
                             it.copy(
-                                errorMessage = "WELCOME1000 requires a minimum subtotal of ₦4,000."
+                                errorMessage = "WELCOME10 requires a minimum subtotal of GH₵40.00."
                             )
                         }
                         return@launch
                     }
                     AppliedPromoDto(
                         promoCodeId = 2L,
-                        code = "WELCOME1000",
-                        description = "₦1,000 flat discount on orders above ₦4,000",
+                        code = "WELCOME10",
+                        description = "GH₵10.00 flat discount on orders above GH₵40.00",
                         discountType = DiscountType.FIXED_AMOUNT,
-                        discountValue = 1000.0,
-                        minOrderAmount = 4000.0,
-                        maxDiscountAmount = 1000.0,
+                        discountValue = 10.0,
+                        minOrderAmount = 40.0,
+                        maxDiscountAmount = 10.0,
                         discountAmount = 0.0
                     )
                 }
                 else -> {
                     _uiState.update {
-                        it.copy(errorMessage = "Invalid promo code '$codeToApply'. Try CHILL20 or WELCOME1000.")
+                        it.copy(errorMessage = "Invalid promo code '$codeToApply'. Try CHILL20 or WELCOME10.")
                     }
                     return@launch
                 }
@@ -342,7 +342,7 @@ class CartViewModel(
         } else null
 
         val discountAmount = activePromo?.discountAmount ?: 0.0
-        val deliveryFee = if (items.isNotEmpty()) 1200.0 else 0.0
+        val deliveryFee = if (items.isNotEmpty()) 15.0 else 0.0
         val totalAmount = (subtotal - discountAmount).coerceAtLeast(0.0) + deliveryFee
 
         return CartDto(

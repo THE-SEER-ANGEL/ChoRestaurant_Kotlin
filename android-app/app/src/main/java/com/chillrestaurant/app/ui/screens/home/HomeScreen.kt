@@ -79,7 +79,7 @@ fun HomeScreen(
             // 1. Top Header: Delivery Location Pill + Notification Icon
             item {
                 HomeTopBar(
-                    currentAddressLabel = "Victoria Island, Lagos",
+                    currentAddressLabel = "East Legon, Accra",
                     unreadNotifications = 2,
                     modifier = Modifier.padding(
                         horizontal = ChillSpacing.screenHorizontal,

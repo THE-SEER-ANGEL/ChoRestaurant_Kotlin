@@ -44,14 +44,9 @@ import java.time.OffsetDateTime
 import java.util.UUID
 
 /**
- * Handles Paystack transaction initialization, backend-only secret key verification,
- * Cash on Delivery collection confirmation, and payment audit records (Phase 8).
- *
- * Security Principle:
- * - `PAYSTACK_SECRET_KEY` lives exclusively on the backend.
- * - An order is NEVER marked as `PAID` based solely on a boolean from the Android app.
- * - The backend verifies the transaction reference and amount in kobo before updating
- *   `payments.status = SUCCESS` and `orders.payment_status = PAID`.
+ * Handles Paystack transaction initialization in Ghana Cedis (GHS / Pesewas),
+ * backend-only secret key verification, Cash on Delivery collection confirmation,
+ * and payment audit records (Phase 8).
  */
 class PaymentService(private val config: AppConfig) {
 
@@ -71,12 +66,12 @@ class PaymentService(private val config: AppConfig) {
         val email: String,
         val amount: Long,
         val reference: String,
-        val currency: String = "NGN",
+        val currency: String = "GHS",
         val callback_url: String? = null
     )
 
     /**
-     * Initializes a Paystack payment transaction for an order.
+     * Initializes a Paystack payment transaction for an order in Ghana Cedis (GHS).
      */
     suspend fun initializePayment(userId: Long, userRole: UserRole, request: InitializePaymentRequest): InitializePaymentResponse {
         ensureDatabaseConnected()
@@ -86,8 +81,8 @@ class PaymentService(private val config: AppConfig) {
             val orderId: Long,
             val orderNumber: String,
             val customerEmail: String,
-            val totalAmountNgn: Double,
-            val amountKobo: Long,
+            val totalAmountGhs: Double,
+            val amountPesewas: Long,
             val transactionReference: String
         )
 
@@ -119,10 +114,9 @@ class PaymentService(private val config: AppConfig) {
                 .first()
 
             val orderNumber = orderRow[OrdersTable.orderNumber]
-            val totalNgn = orderRow[OrdersTable.totalAmount].toDouble()
-            val amountKobo = convertNgnToKobo(totalNgn)
+            val totalGhs = orderRow[OrdersTable.totalAmount].toDouble()
+            val amountPesewas = convertGhsToPesewas(totalGhs)
 
-            // Look up existing pending payment record or create a new one
             val existingPayment = PaymentsTable
                 .selectAll()
                 .where { PaymentsTable.orderId eq request.orderId }
@@ -141,8 +135,8 @@ class PaymentService(private val config: AppConfig) {
                     row[PaymentsTable.userId] = customerId
                     row[paymentMethod] = PaymentMethod.PAYSTACK.name
                     row[status] = PaymentTransactionStatus.PENDING.name
-                    row[amount] = BigDecimal.valueOf(totalNgn)
-                    row[currency] = "NGN"
+                    row[amount] = BigDecimal.valueOf(totalGhs)
+                    row[currency] = "GHS"
                     row[transactionReference] = newRef
                     row[createdAt] = now
                     row[updatedAt] = now
@@ -155,13 +149,12 @@ class PaymentService(private val config: AppConfig) {
                 orderId = request.orderId,
                 orderNumber = orderNumber,
                 customerEmail = userRow[UsersTable.email],
-                totalAmountNgn = totalNgn,
-                amountKobo = amountKobo,
+                totalAmountGhs = totalGhs,
+                amountPesewas = amountPesewas,
                 transactionReference = reference
             )
         }
 
-        // If a real Paystack secret key is configured, call Paystack's /transaction/initialize API
         if (hasConfiguredPaystackSecretKey(config.paystackSecretKey)) {
             val response: HttpResponse = httpClient.post("${config.paystackBaseUrl.trimEnd('/')}/transaction/initialize") {
                 header(HttpHeaders.Authorization, "Bearer ${config.paystackSecretKey}")
@@ -169,9 +162,9 @@ class PaymentService(private val config: AppConfig) {
                 setBody(
                     PaystackInitPayload(
                         email = ctx.customerEmail,
-                        amount = ctx.amountKobo,
+                        amount = ctx.amountPesewas,
                         reference = ctx.transactionReference,
-                        currency = "NGN",
+                        currency = "GHS",
                         callback_url = request.callbackUrl
                     )
                 )
@@ -190,9 +183,9 @@ class PaymentService(private val config: AppConfig) {
                     orderId = ctx.orderId,
                     orderNumber = ctx.orderNumber,
                     transactionReference = ctx.transactionReference,
-                    amountNgn = ctx.totalAmountNgn,
-                    amountKobo = ctx.amountKobo,
-                    currency = "NGN",
+                    amountGhs = ctx.totalAmountGhs,
+                    amountPesewas = ctx.amountPesewas,
+                    currency = "GHS",
                     authorizationUrl = authUrl,
                     accessCode = accessCode,
                     isSimulatedTestMode = false
@@ -203,7 +196,6 @@ class PaymentService(private val config: AppConfig) {
             }
         }
 
-        // Local Development Sandbox Mode when PAYSTACK_SECRET_KEY is not yet configured in .env
         val simulatedAccessCode = "ACCESS_DEV_${ctx.transactionReference}"
         val simulatedAuthUrl = "https://checkout.paystack.com/$simulatedAccessCode"
         return InitializePaymentResponse(
@@ -211,9 +203,9 @@ class PaymentService(private val config: AppConfig) {
             orderId = ctx.orderId,
             orderNumber = ctx.orderNumber,
             transactionReference = ctx.transactionReference,
-            amountNgn = ctx.totalAmountNgn,
-            amountKobo = ctx.amountKobo,
-            currency = "NGN",
+            amountGhs = ctx.totalAmountGhs,
+            amountPesewas = ctx.amountPesewas,
+            currency = "GHS",
             authorizationUrl = simulatedAuthUrl,
             accessCode = simulatedAccessCode,
             isSimulatedTestMode = true
@@ -237,8 +229,8 @@ class PaymentService(private val config: AppConfig) {
             val orderId: Long,
             val orderNumber: String,
             val customerId: Long,
-            val expectedAmountNgn: Double,
-            val expectedAmountKobo: Long,
+            val expectedAmountGhs: Double,
+            val expectedAmountPesewas: Long,
             val alreadyVerified: Boolean
         )
 
@@ -254,14 +246,14 @@ class PaymentService(private val config: AppConfig) {
                 throw ForbiddenException("You do not have permission to verify this payment.")
             }
 
-            val expectedNgn = row[PaymentsTable.amount].toDouble()
+            val expectedGhs = row[PaymentsTable.amount].toDouble()
             PendingVerificationContext(
                 paymentId = row[PaymentsTable.id],
                 orderId = row[OrdersTable.id],
                 orderNumber = row[OrdersTable.orderNumber],
                 customerId = customerId,
-                expectedAmountNgn = expectedNgn,
-                expectedAmountKobo = convertNgnToKobo(expectedNgn),
+                expectedAmountGhs = expectedGhs,
+                expectedAmountPesewas = convertGhsToPesewas(expectedGhs),
                 alreadyVerified = row[PaymentsTable.status] == PaymentTransactionStatus.SUCCESS.name
             )
         }
@@ -270,8 +262,8 @@ class PaymentService(private val config: AppConfig) {
             return getPaymentById(ctx.paymentId)
         }
 
-        var providerReference: String
-        var providerResponseJson: String
+        val providerReference: String
+        val providerResponseJson: String
 
         if (hasConfiguredPaystackSecretKey(config.paystackSecretKey)) {
             val response: HttpResponse = httpClient.get(
@@ -285,7 +277,7 @@ class PaymentService(private val config: AppConfig) {
             val apiStatus = rootObj?.get("status")?.jsonPrimitive?.booleanOrNull == true
             val dataObj = rootObj?.get("data")?.jsonObject
             val gatewayStatus = dataObj?.get("status")?.jsonPrimitive?.content
-            val paidKobo = dataObj?.get("amount")?.jsonPrimitive?.longOrNull ?: 0L
+            val paidPesewas = dataObj?.get("amount")?.jsonPrimitive?.longOrNull ?: 0L
             providerReference = dataObj?.get("id")?.jsonPrimitive?.content ?: cleanRef
 
             if (!response.status.isSuccess() || !apiStatus || gatewayStatus != "success") {
@@ -293,19 +285,17 @@ class PaymentService(private val config: AppConfig) {
                 throw IllegalArgumentException("Paystack verification failed: transaction status is '${gatewayStatus ?: "unverified"}'.")
             }
 
-            if (paidKobo < ctx.expectedAmountKobo) {
+            if (paidPesewas < ctx.expectedAmountPesewas) {
                 markPaymentFailed(ctx.paymentId, ctx.orderId, providerResponseJson)
                 throw IllegalArgumentException(
-                    "Paystack verified amount ($paidKobo kobo) is less than order total (${ctx.expectedAmountKobo} kobo)."
+                    "Paystack verified amount ($paidPesewas pesewas) is less than order total (${ctx.expectedAmountPesewas} pesewas)."
                 )
             }
         } else {
-            // Local Sandbox Verification when PAYSTACK_SECRET_KEY is not set
             providerReference = "PSK-SANDBOX-$cleanRef"
-            providerResponseJson = """{"status":true,"message":"Verification successful (Local Sandbox)","data":{"reference":"$cleanRef","status":"success","amount":${ctx.expectedAmountKobo},"currency":"NGN"}}"""
+            providerResponseJson = """{"status":true,"message":"Verification successful (Local Sandbox)","data":{"reference":"$cleanRef","status":"success","amount":${ctx.expectedAmountPesewas},"currency":"GHS"}}"""
         }
 
-        // Atomically mark Payment = SUCCESS, Order = PAID & CONFIRMED, log history, and create notification
         return dbQuery {
             val now = OffsetDateTime.now()
 
@@ -350,8 +340,8 @@ class PaymentService(private val config: AppConfig) {
                 row[orderId] = ctx.orderId
                 row[type] = NotificationType.PAYMENT_CONFIRMATION.name
                 row[title] = "Payment Confirmed for ${ctx.orderNumber}"
-                row[message] = "Your payment of ₦%,.0f (Ref: $cleanRef) has been verified and your order is confirmed!"
-                    .format(ctx.expectedAmountNgn)
+                row[message] = "Your payment of GH₵%,.2f (Ref: $cleanRef) has been verified and your order is confirmed!"
+                    .format(ctx.expectedAmountGhs)
                 row[isRead] = false
                 row[createdAt] = now
             }
@@ -412,9 +402,6 @@ class PaymentService(private val config: AppConfig) {
         }
     }
 
-    /**
-     * Lists payment records for a specific order.
-     */
     suspend fun getPaymentsForOrder(userId: Long, userRole: UserRole, orderId: Long): List<PaymentDto> {
         ensureDatabaseConnected()
 
@@ -439,9 +426,6 @@ class PaymentService(private val config: AppConfig) {
         }
     }
 
-    /**
-     * Lists all payment records for the authenticated customer.
-     */
     suspend fun listMyPayments(userId: Long): List<PaymentDto> {
         ensureDatabaseConnected()
 
@@ -507,19 +491,16 @@ class PaymentService(private val config: AppConfig) {
 
     companion object {
         /**
-         * Paystack requires amounts in Kobo (1 NGN = 100 Kobo).
+         * Paystack requires Ghana Cedi amounts in Pesewas (1 GHS = 100 Pesewas).
          */
-        fun convertNgnToKobo(amountNgn: Double): Long {
-            require(amountNgn >= 0.0) { "Payment amount cannot be negative." }
-            return BigDecimal.valueOf(amountNgn)
+        fun convertGhsToPesewas(amountGhs: Double): Long {
+            require(amountGhs >= 0.0) { "Payment amount cannot be negative." }
+            return BigDecimal.valueOf(amountGhs)
                 .multiply(BigDecimal(100))
                 .setScale(0, RoundingMode.HALF_UP)
                 .toLong()
         }
 
-        /**
-         * Checks whether a real Paystack secret key (`sk_test_...` or `sk_live_...`) is configured.
-         */
         fun hasConfiguredPaystackSecretKey(secretKey: String): Boolean {
             val trimmed = secretKey.trim()
             return trimmed.isNotEmpty() &&

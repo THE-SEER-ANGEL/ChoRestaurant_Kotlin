@@ -337,7 +337,7 @@ class CartService {
 
         val minOrder = promoRow[PromoCodesTable.minOrderAmount].toDouble()
         require(subtotal >= minOrder) {
-            "Promo code '$code' requires a minimum subtotal of ₦%,.0f (current subtotal: ₦%,.0f)."
+            "Promo code '$code' requires a minimum subtotal of GH₵ %,.2f (current subtotal: GH₵ %,.2f)."
                 .format(minOrder, subtotal)
         }
     }
@@ -363,7 +363,7 @@ class CartService {
     }
 
     companion object {
-        const val DEFAULT_DELIVERY_FEE = 1200.0
+        const val DEFAULT_DELIVERY_FEE = 15.0
 
         fun roundCurrency(value: Double): Double =
             BigDecimal.valueOf(value).setScale(2, RoundingMode.HALF_UP).toDouble()

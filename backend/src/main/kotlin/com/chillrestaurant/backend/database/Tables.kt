@@ -283,7 +283,7 @@ object PaymentsTable : Table("payments") {
     val paymentMethod = varchar("payment_method", 25)
     val status = varchar("status", 25).default("PENDING")
     val amount = decimal("amount", 12, 2)
-    val currency = varchar("currency", 10).default("NGN")
+    val currency = varchar("currency", 10).default("GHS")
     val transactionReference = varchar("transaction_reference", 120).uniqueIndex()
     val providerReference = varchar("provider_reference", 120).nullable()
     val providerResponseJson = text("provider_response_json").nullable()

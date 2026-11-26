@@ -210,17 +210,17 @@ class AddressService {
 
     companion object {
         /**
-         * Pure function calculating the delivery fee by area/city zone.
-         * - Zone 1 (Victoria Island, Ikoyi, Lekki Phase 1, Oniru): ₦1,200
-         * - Zone 2 (Ikeja, Yaba, Surulere, Maryland, Gbagada): ₦1,500
-         * - Zone 3 (Ajah, Festac, Outskirts / Other areas): ₦2,000
+         * Pure function calculating the delivery fee in Ghana Cedis (GH₵) by area/city zone.
+         * - Zone 1 (East Legon, Osu, Cantonments, Airport Residential, Labone): GH₵ 15.00
+         * - Zone 2 (Spintex, Madina, Adenta, Achimota, Dansoman, Dzorwulu): GH₵ 20.00
+         * - Zone 3 (Tema, Kasoa, Outskirts / Other areas): GH₵ 25.00
          */
         fun calculateDeliveryFeeForLocation(city: String, streetAddress: String = ""): Double {
             val combined = "$city $streetAddress".lowercase()
             return when {
-                listOf("victoria island", "vi", "ikoyi", "lekki phase 1", "oniru").any { combined.contains(it) } -> 1200.0
-                listOf("ikeja", "yaba", "surulere", "maryland", "gbagada", "lekki").any { combined.contains(it) } -> 1500.0
-                else -> 2000.0
+                listOf("east legon", "osu", "cantonments", "airport", "labone", "ridge").any { combined.contains(it) } -> 15.0
+                listOf("spintex", "madina", "adenta", "achimota", "dansoman", "dzorwulu", "tesano").any { combined.contains(it) } -> 20.0
+                else -> 25.0
             }
         }
 

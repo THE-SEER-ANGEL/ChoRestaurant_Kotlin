@@ -94,37 +94,37 @@ class ApplicationTest {
     }
 
     @Test
-    fun `server cart pricing accurately calculates subtotal, CHILL20 discount cap, delivery fee, and total`() {
+    fun `server cart pricing accurately calculates subtotal, CHILL20 discount cap, delivery fee, and total in GHS`() {
         val items = listOf(
             CartItemDto(
                 id = 1L,
                 foodItemId = 1L,
                 foodName = "Smoky Peri-Peri Half Chicken",
                 categoryName = "Signature Grills",
-                unitPrice = 8500.0,
+                unitPrice = 85.0,
                 quantity = 2,
-                lineTotal = 17000.0
+                lineTotal = 170.0
             ),
             CartItemDto(
                 id = 2L,
                 foodItemId = 4L,
                 foodName = "Passionfruit & Mint Cooler",
                 categoryName = "Chilled Drinks",
-                unitPrice = 2800.0,
+                unitPrice = 28.0,
                 quantity = 1,
-                lineTotal = 2800.0
+                lineTotal = 28.0
             )
         )
 
-        // 20% off with a max cap of 3,500 NGN (20% of 19,800 is 3,960 -> capped at 3,500)
+        // 20% off with a max cap of GH₵35.00 (20% of GH₵198.00 is GH₵39.60 -> capped at GH₵35.00)
         val promo = AppliedPromoDto(
             promoCodeId = 1L,
             code = "CHILL20",
-            description = "20% off orders above 5,000 NGN (max 3,500 NGN)",
+            description = "20% off orders above GH₵100.00 (max GH₵35.00)",
             discountType = DiscountType.PERCENTAGE,
             discountValue = 20.0,
-            minOrderAmount = 5000.0,
-            maxDiscountAmount = 3500.0,
+            minOrderAmount = 100.0,
+            maxDiscountAmount = 35.0,
             discountAmount = 0.0
         )
 
@@ -133,38 +133,38 @@ class ApplicationTest {
             userId = 101L,
             items = items,
             appliedPromo = promo,
-            deliveryFee = 1200.0
+            deliveryFee = 15.0
         )
 
         assertEquals(3, cart.totalItemsCount)
-        assertEquals(19800.0, cart.subtotalAmount)
-        assertEquals(3500.0, cart.discountAmount)
-        assertEquals(1200.0, cart.estimatedDeliveryFee)
-        assertEquals(17500.0, cart.totalAmount)
+        assertEquals(198.0, cart.subtotalAmount)
+        assertEquals(35.0, cart.discountAmount)
+        assertEquals(15.0, cart.estimatedDeliveryFee)
+        assertEquals(178.0, cart.totalAmount)
     }
 
     @Test
-    fun `zone delivery fee calculation and address snapshot formatting work accurately`() {
-        assertEquals(1200.0, AddressService.calculateDeliveryFeeForLocation("Victoria Island", "14 Adeola Odeku St"))
-        assertEquals(1500.0, AddressService.calculateDeliveryFeeForLocation("Ikeja", "22 Allen Avenue"))
-        assertEquals(2000.0, AddressService.calculateDeliveryFeeForLocation("Ajah", "Sangotedo Road"))
+    fun `zone delivery fee calculation and address snapshot formatting work accurately for Accra`() {
+        assertEquals(15.0, AddressService.calculateDeliveryFeeForLocation("East Legon", "14 Lagos Avenue"))
+        assertEquals(20.0, AddressService.calculateDeliveryFeeForLocation("Spintex", "22 Barnes Road"))
+        assertEquals(25.0, AddressService.calculateDeliveryFeeForLocation("Tema", "Community 11"))
 
         val snapshot = AddressService.formatAddressSnapshot(
             label = "Home",
-            streetAddress = "14 Adeola Odeku Street",
-            city = "Victoria Island",
-            state = "Lagos",
-            landmark = "Beside Mega Plaza",
+            streetAddress = "14 Lagos Avenue",
+            city = "East Legon",
+            state = "Greater Accra",
+            landmark = "Opposite A&C Mall",
             deliveryInstructions = "Call at the gate"
         )
-        assertContains(snapshot, "[Home] 14 Adeola Odeku Street, Victoria Island")
-        assertContains(snapshot, "Landmark: Beside Mega Plaza")
+        assertContains(snapshot, "[Home] 14 Lagos Avenue, East Legon")
+        assertContains(snapshot, "Landmark: Opposite A&C Mall")
     }
 
     @Test
-    fun `Paystack kobo conversion and secret key validation work accurately`() {
-        assertEquals(1750000L, PaymentService.convertNgnToKobo(17500.0))
-        assertEquals(850050L, PaymentService.convertNgnToKobo(8500.50))
+    fun `Paystack pesewas conversion and secret key validation work accurately`() {
+        assertEquals(17800L, PaymentService.convertGhsToPesewas(178.0))
+        assertEquals(8550L, PaymentService.convertGhsToPesewas(85.50))
 
         assertFalse(PaymentService.hasConfiguredPaystackSecretKey(""))
         assertFalse(PaymentService.hasConfiguredPaystackSecretKey("sk_test_replace_with_your_paystack_secret_key"))

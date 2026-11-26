@@ -5,11 +5,11 @@ import kotlinx.serialization.Serializable
 @Serializable
 enum class PaymentMethod(val displayTitle: String, val subtitle: String) {
     PAYSTACK(
-        displayTitle = "Paystack (Card, Transfer, USSD)",
-        subtitle = "Instant online payment verified securely by the backend"
+        displayTitle = "Paystack (Card, Mobile Money, Bank)",
+        subtitle = "Instant online payment in GH₵ verified securely by the backend"
     ),
     CASH_ON_DELIVERY(
-        displayTitle = "Cash / POS on Delivery",
+        displayTitle = "Cash / MoMo on Delivery",
         subtitle = "Pay our Chill Rider when your order arrives at your door"
     )
 }
@@ -43,17 +43,17 @@ data class AddressDto(
     val recipientPhone: String,
     val streetAddress: String,
     val city: String,
-    val state: String? = "Lagos",
+    val state: String? = "Greater Accra",
     val postalCode: String? = null,
     val landmark: String? = null,
     val deliveryInstructions: String? = null,
     val latitude: Double? = null,
     val longitude: Double? = null,
     val isDefault: Boolean = false,
-    val estimatedDeliveryFee: Double = 1200.0
+    val estimatedDeliveryFee: Double = 15.0
 ) {
     val formattedDeliveryFee: String
-        get() = "₦%,.0f".format(estimatedDeliveryFee)
+        get() = "GH₵%,.2f".format(estimatedDeliveryFee)
 
     val fullAddressLine: String
         get() = buildList {
@@ -70,7 +70,7 @@ data class SaveAddressRequest(
     val recipientPhone: String,
     val streetAddress: String,
     val city: String,
-    val state: String? = "Lagos",
+    val state: String? = "Greater Accra",
     val postalCode: String? = null,
     val landmark: String? = null,
     val deliveryInstructions: String? = null,
@@ -106,10 +106,10 @@ data class OrderItemDto(
     val specialInstructions: String? = null
 ) {
     val formattedUnitPrice: String
-        get() = "₦%,.0f".format(unitPriceSnapshot)
+        get() = "GH₵%,.2f".format(unitPriceSnapshot)
 
     val formattedLineTotal: String
-        get() = "₦%,.0f".format(lineTotal)
+        get() = "GH₵%,.2f".format(lineTotal)
 }
 
 @Serializable
@@ -148,14 +148,14 @@ data class OrderDto(
     val paymentReference: String? = null
 ) {
     val formattedSubtotal: String
-        get() = "₦%,.0f".format(subtotalAmount)
+        get() = "GH₵%,.2f".format(subtotalAmount)
 
     val formattedDiscount: String
-        get() = "-₦%,.0f".format(discountAmount)
+        get() = "-GH₵%,.2f".format(discountAmount)
 
     val formattedDeliveryFee: String
-        get() = "₦%,.0f".format(deliveryFeeSnapshot)
+        get() = "GH₵%,.2f".format(deliveryFeeSnapshot)
 
     val formattedTotal: String
-        get() = "₦%,.0f".format(totalAmount)
+        get() = "GH₵%,.2f".format(totalAmount)
 }
